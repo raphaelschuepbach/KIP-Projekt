@@ -1,0 +1,8 @@
+reportlab
+weasyprint
+pandas
+matplotlib
+seaborn
+requests
+python-dotenv
+Pillow
