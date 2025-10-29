@@ -1,0 +1,146 @@
+@page "/zusammenfassung"
+@using UnihockeyStats.BlazorServer.Services
+@using UnihockeyStats.Core.Application.DTOs
+@inject ApiClient ApiClient
+@inject IJSRuntime JSRuntime
+@implements IAsyncDisposable
+
+<PageTitle>Spielzusammenfassung - Unihockey Stats</PageTitle>
+
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <h1 class="display-4 mb-4">Spielzusammenfassung</h1>
+            
+            @if (finishedGames.Any())
+            {
+                <div class="card">
+                    <div class="card-header">
+                        <h4 class="card-title mb-0">Abgeschlossene Spiele</h4>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-striped">
+                                <thead>
+                                    <tr>
+                                        <th>Datum</th>
+                                        <th>Gegner</th>
+                                        <th>Status</th>
+                                        <th>Spielzeit</th>
+                                        <th>Events</th>
+                                        <th>PDF-Bericht</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var game in finishedGames.OrderByDescending(g => g.Date))
+                                    {
+                                        <tr>
+                                            <td>@game.Date.ToString("dd.MM.yyyy HH:mm")</td>
+                                            <td>
+                                                @game.Opponent
+                                                <span class="badge bg-@(game.Home ? "primary" : "secondary") ms-2">
+                                                    @(game.Home ? "Heim" : "Auswärts")
+                                                </span>
+                                            </td>
+                                            <td>
+                                                <span class="badge bg-success">@game.Status</span>
+                                            </td>
+                                            <td>
+                                                @if (game.CurrentGameTime.HasValue)
+                                                {
+                                                    @game.CurrentGameTime.Value.ToString(@"hh\:mm\:ss")
+                                                }
+                                                else
+                                                {
+                                                    <span class="text-muted">-</span>
+                                                }
+                                            </td>
+                                            <td>
+                                                <span class="badge bg-info">@game.Events.Count</span>
+                                            </td>
+                                            <td>
+                                                <button class="btn btn-outline-primary btn-sm" 
+                                                        @onclick="@(() => DownloadReport(game.Id))"
+                                                        disabled="@isGeneratingPdf">
+                                                    @if (isGeneratingPdf && generatingGameId == game.Id)
+                                                    {
+                                                        <span class="spinner-border spinner-border-sm me-2" role="status"></span>
+                                                    }
+                                                    PDF herunterladen
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <div class="alert alert-info" role="alert">
+                    <h4 class="alert-heading">Keine abgeschlossenen Spiele</h4>
+                    <p>Es wurden noch keine Spiele beendet. PDF-Berichte werden automatisch erstellt, wenn ein Spiel in der MAUI-App beendet wird.</p>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    private List<GameDto> finishedGames = new();
+    private Timer? refreshTimer;
+    private bool isGeneratingPdf = false;
+    private int? generatingGameId = null;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadFinishedGames();
+        
+        // Start polling every 2 seconds
+        refreshTimer = new Timer(async _ => await InvokeAsync(LoadFinishedGames), null, TimeSpan.Zero, TimeSpan.FromSeconds(2));
+    }
+
+    private async Task LoadFinishedGames()
+    {
+        try
+        {
+            finishedGames = (await ApiClient.GetFinishedGamesAsync()).ToList();
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading finished games: {ex.Message}");
+        }
+    }
+
+    private async Task DownloadReport(int gameId)
+    {
+        try
+        {
+            isGeneratingPdf = true;
+            generatingGameId = gameId;
+            StateHasChanged();
+
+            // TODO: Implement PDF download
+            // For now, just show a message
+            await JSRuntime.InvokeVoidAsync("alert", "PDF-Generierung wird implementiert. Der Bericht wird automatisch erstellt, wenn ein Spiel beendet wird.");
+        }
+        catch (Exception ex)
+        {
+            await JSRuntime.InvokeVoidAsync("alert", $"Fehler beim Generieren des PDF-Berichts: {ex.Message}");
+        }
+        finally
+        {
+            isGeneratingPdf = false;
+            generatingGameId = null;
+            StateHasChanged();
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        refreshTimer?.Dispose();
+    }
+}

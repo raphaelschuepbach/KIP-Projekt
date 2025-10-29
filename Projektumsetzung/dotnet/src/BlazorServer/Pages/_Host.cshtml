@@ -1,0 +1,32 @@
+@using Microsoft.AspNetCore.Components.Web
+@namespace UnihockeyStats.BlazorServer.Pages
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <base href="~/" />
+    <link href="css/bootstrap/bootstrap.min.css" rel="stylesheet" />
+    <link href="css/app.css" rel="stylesheet" />
+    <link href="UnihockeyStats.BlazorServer.styles.css" rel="stylesheet" />
+    <component type="typeof(HeadOutlet)" render-mode="ServerPrerendered" />
+</head>
+<body>
+    <component type="typeof(App)" render-mode="ServerPrerendered" />
+
+    <div id="blazor-error-ui">
+        <environment include="Staging,Production">
+            Ein Fehler ist aufgetreten. Diese Anwendung kann erst wieder verwendet werden, nachdem sie neu geladen wurde.
+        </environment>
+        <environment include="Development">
+            Eine unbehandelte Ausnahme ist aufgetreten. Weitere Details finden Sie in der Browser-Entwicklertools.
+        </environment>
+        <a href="" class="reload">Neu laden</a>
+        <a class="dismiss">🗙</a>
+    </div>
+
+    <script src="_framework/blazor.server.js"></script>
+</body>
+</html>
