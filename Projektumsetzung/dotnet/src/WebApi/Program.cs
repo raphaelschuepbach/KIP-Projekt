@@ -58,3 +58,6 @@ using (var scope = app.Services.CreateScope())
 }
 
 app.Run();
+
+// Make the implicit Program class visible to test projects
+public partial class Program { }

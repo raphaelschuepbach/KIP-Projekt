@@ -18,3 +18,4 @@ public class GamePlayer
     // Computed properties
     public string LineDisplay => LineNumber?.ToString() ?? "GK";
 }
+

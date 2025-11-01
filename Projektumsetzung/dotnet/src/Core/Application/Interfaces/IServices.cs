@@ -1,4 +1,5 @@
 using UnihockeyStats.Core.Application.DTOs;
+using UnihockeyStats.Domain.Enums;
 
 namespace UnihockeyStats.Core.Application.Interfaces;
 
@@ -85,3 +86,4 @@ public class PeriodStatisticsDto
     public int Assists { get; set; }
     public int Penalties { get; set; }
 }
+

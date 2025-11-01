@@ -123,13 +123,22 @@
             generatingGameId = gameId;
             StateHasChanged();
 
-            // TODO: Implement PDF download
-            // For now, just show a message
-            await JSRuntime.InvokeVoidAsync("alert", "PDF-Generierung wird implementiert. Der Bericht wird automatisch erstellt, wenn ein Spiel beendet wird.");
+            var reportBytes = await ApiClient.DownloadReportAsync(gameId);
+            
+            if (reportBytes == null)
+            {
+                await JSRuntime.InvokeVoidAsync("alert", "PDF-Bericht wurde noch nicht generiert. Bitte warten Sie, bis das Spiel beendet wurde und der Bericht erstellt wurde.");
+                return;
+            }
+
+            // Download file via JavaScript
+            await JSRuntime.InvokeVoidAsync("downloadFile", 
+                $"game_{gameId}_report.pdf",
+                Convert.ToBase64String(reportBytes));
         }
         catch (Exception ex)
         {
-            await JSRuntime.InvokeVoidAsync("alert", $"Fehler beim Generieren des PDF-Berichts: {ex.Message}");
+            await JSRuntime.InvokeVoidAsync("alert", $"Fehler beim Herunterladen des PDF-Berichts: {ex.Message}");
         }
         finally
         {
@@ -144,3 +153,4 @@
         refreshTimer?.Dispose();
     }
 }
+

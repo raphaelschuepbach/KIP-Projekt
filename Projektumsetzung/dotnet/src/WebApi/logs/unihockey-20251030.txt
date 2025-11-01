@@ -1,0 +1,225 @@
+2025-10-30 13:36:53.704 +01:00 [INF] Executed DbCommand (12ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT 1
+2025-10-30 13:36:53.823 +01:00 [INF] Executed DbCommand (79ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+
+IF EXISTS
+    (SELECT *
+     FROM [sys].[objects] o
+     WHERE [o].[type] = 'U'
+     AND [o].[is_ms_shipped] = 0
+     AND NOT EXISTS (SELECT *
+         FROM [sys].[extended_properties] AS [ep]
+         WHERE [ep].[major_id] = [o].[object_id]
+             AND [ep].[minor_id] = 0
+             AND [ep].[class] = 1
+             AND [ep].[name] = N'microsoft_database_tools_support'
+    )
+)
+SELECT 1 ELSE SELECT 0
+2025-10-30 13:36:53.982 +01:00 [INF] Executed DbCommand (59ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE TABLE [Games] (
+    [Id] int NOT NULL IDENTITY,
+    [Date] datetime2 NOT NULL,
+    [Opponent] nvarchar(100) NOT NULL,
+    [Home] bit NOT NULL DEFAULT CAST(1 AS bit),
+    [Status] nvarchar(450) NOT NULL,
+    [CurrentPeriod] nvarchar(max) NOT NULL,
+    [StartTimeUtc] datetime2 NULL,
+    [EndTimeUtc] datetime2 NULL,
+    [CreatedAtUtc] datetime2 NOT NULL,
+    [UpdatedAtUtc] datetime2 NOT NULL,
+    [IsDeleted] bit NOT NULL DEFAULT CAST(0 AS bit),
+    [Period1StartUtc] datetime2 NULL,
+    [Period1EndUtc] datetime2 NULL,
+    [Period2StartUtc] datetime2 NULL,
+    [Period2EndUtc] datetime2 NULL,
+    [Period3StartUtc] datetime2 NULL,
+    [Period3EndUtc] datetime2 NULL,
+    [OvertimeStartUtc] datetime2 NULL,
+    [OvertimeEndUtc] datetime2 NULL,
+    CONSTRAINT [PK_Games] PRIMARY KEY ([Id])
+);
+2025-10-30 13:36:53.993 +01:00 [INF] Executed DbCommand (4ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE TABLE [Players] (
+    [Id] int NOT NULL IDENTITY,
+    [FirstName] nvarchar(50) NOT NULL,
+    [LastName] nvarchar(50) NOT NULL,
+    [Number] int NOT NULL,
+    [Position] nvarchar(max) NOT NULL,
+    [CreatedAtUtc] datetime2 NOT NULL,
+    [UpdatedAtUtc] datetime2 NOT NULL,
+    [IsDeleted] bit NOT NULL DEFAULT CAST(0 AS bit),
+    CONSTRAINT [PK_Players] PRIMARY KEY ([Id])
+);
+2025-10-30 13:36:54.009 +01:00 [INF] Executed DbCommand (7ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE TABLE [GameTimers] (
+    [Id] int NOT NULL IDENTITY,
+    [GameId] int NOT NULL,
+    [Status] nvarchar(max) NOT NULL,
+    [CurrentPeriod] nvarchar(max) NOT NULL,
+    [GameStartUtc] datetime2 NULL,
+    [GameEndUtc] datetime2 NULL,
+    [UpdatedAtUtc] datetime2 NOT NULL,
+    [Period1StartUtc] datetime2 NULL,
+    [Period1EndUtc] datetime2 NULL,
+    [Period2StartUtc] datetime2 NULL,
+    [Period2EndUtc] datetime2 NULL,
+    [Period3StartUtc] datetime2 NULL,
+    [Period3EndUtc] datetime2 NULL,
+    [OvertimeStartUtc] datetime2 NULL,
+    [OvertimeEndUtc] datetime2 NULL,
+    CONSTRAINT [PK_GameTimers] PRIMARY KEY ([Id]),
+    CONSTRAINT [FK_GameTimers_Games_GameId] FOREIGN KEY ([GameId]) REFERENCES [Games] ([Id]) ON DELETE CASCADE
+);
+2025-10-30 13:36:54.027 +01:00 [INF] Executed DbCommand (8ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE TABLE [Events] (
+    [Id] int NOT NULL IDENTITY,
+    [GameId] int NOT NULL,
+    [PlayerId] int NULL,
+    [LineNumber] int NULL,
+    [Type] nvarchar(max) NOT NULL,
+    [Period] nvarchar(max) NOT NULL,
+    [GameTimeSeconds] int NOT NULL,
+    [TimestampUtc] datetime2 NOT NULL,
+    [MetaJson] nvarchar(max) NOT NULL DEFAULT N'{}',
+    [UpdatedAtUtc] datetime2 NOT NULL,
+    [IsDeleted] bit NOT NULL DEFAULT CAST(0 AS bit),
+    CONSTRAINT [PK_Events] PRIMARY KEY ([Id]),
+    CONSTRAINT [FK_Events_Games_GameId] FOREIGN KEY ([GameId]) REFERENCES [Games] ([Id]) ON DELETE CASCADE,
+    CONSTRAINT [FK_Events_Players_PlayerId] FOREIGN KEY ([PlayerId]) REFERENCES [Players] ([Id]) ON DELETE SET NULL
+);
+2025-10-30 13:36:54.037 +01:00 [INF] Executed DbCommand (6ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE TABLE [GamePlayers] (
+    [Id] int NOT NULL IDENTITY,
+    [GameId] int NOT NULL,
+    [PlayerId] int NOT NULL,
+    [LineNumber] int NULL,
+    [IsStarting] bit NOT NULL DEFAULT CAST(1 AS bit),
+    [IsActive] bit NOT NULL DEFAULT CAST(1 AS bit),
+    [UpdatedAtUtc] datetime2 NOT NULL,
+    [IsDeleted] bit NOT NULL DEFAULT CAST(0 AS bit),
+    CONSTRAINT [PK_GamePlayers] PRIMARY KEY ([Id]),
+    CONSTRAINT [FK_GamePlayers_Games_GameId] FOREIGN KEY ([GameId]) REFERENCES [Games] ([Id]) ON DELETE CASCADE,
+    CONSTRAINT [FK_GamePlayers_Players_PlayerId] FOREIGN KEY ([PlayerId]) REFERENCES [Players] ([Id]) ON DELETE CASCADE
+);
+2025-10-30 13:36:54.068 +01:00 [INF] Executed DbCommand (26ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE INDEX [IX_Events_GameId] ON [Events] ([GameId]);
+2025-10-30 13:36:54.074 +01:00 [INF] Executed DbCommand (1ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE INDEX [IX_Events_IsDeleted] ON [Events] ([IsDeleted]);
+2025-10-30 13:36:54.085 +01:00 [INF] Executed DbCommand (9ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE INDEX [IX_Events_PlayerId] ON [Events] ([PlayerId]);
+2025-10-30 13:36:54.101 +01:00 [INF] Executed DbCommand (8ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE INDEX [IX_Events_TimestampUtc] ON [Events] ([TimestampUtc]);
+2025-10-30 13:36:54.116 +01:00 [INF] Executed DbCommand (10ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE INDEX [IX_GamePlayers_GameId] ON [GamePlayers] ([GameId]);
+2025-10-30 13:36:54.129 +01:00 [INF] Executed DbCommand (4ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE INDEX [IX_GamePlayers_IsDeleted] ON [GamePlayers] ([IsDeleted]);
+2025-10-30 13:36:54.136 +01:00 [INF] Executed DbCommand (2ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE INDEX [IX_GamePlayers_PlayerId] ON [GamePlayers] ([PlayerId]);
+2025-10-30 13:36:54.144 +01:00 [INF] Executed DbCommand (2ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE INDEX [IX_Games_Date] ON [Games] ([Date]);
+2025-10-30 13:36:54.151 +01:00 [INF] Executed DbCommand (4ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE INDEX [IX_Games_IsDeleted] ON [Games] ([IsDeleted]);
+2025-10-30 13:36:54.166 +01:00 [INF] Executed DbCommand (4ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE INDEX [IX_Games_Status] ON [Games] ([Status]);
+2025-10-30 13:36:54.177 +01:00 [INF] Executed DbCommand (3ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE UNIQUE INDEX [IX_GameTimers_GameId] ON [GameTimers] ([GameId]);
+2025-10-30 13:36:54.188 +01:00 [INF] Executed DbCommand (4ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE INDEX [IX_Players_IsDeleted] ON [Players] ([IsDeleted]);
+2025-10-30 13:36:54.210 +01:00 [INF] Executed DbCommand (11ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+CREATE UNIQUE INDEX [IX_Players_Number] ON [Players] ([Number]);
+2025-10-30 13:36:54.423 +01:00 [WRN] The ASP.NET Core developer certificate is not trusted. For information about trusting the ASP.NET Core developer certificate, see https://aka.ms/aspnet/https-trust-dev-cert.
+2025-10-30 13:36:54.467 +01:00 [INF] Now listening on: https://localhost:51891
+2025-10-30 13:36:54.468 +01:00 [INF] Now listening on: http://localhost:51893
+2025-10-30 13:36:54.470 +01:00 [INF] Application started. Press Ctrl+C to shut down.
+2025-10-30 13:36:54.477 +01:00 [INF] Hosting environment: Development
+2025-10-30 13:36:54.482 +01:00 [INF] Content root path: C:\Users\rapha\Desktop\KIP\KIP-Projekt\Projektumsetzung\dotnet\src\WebApi
+2025-10-30 13:37:32.233 +01:00 [INF] Request starting HTTP/1.1 GET http://localhost:51893/ - null null
+2025-10-30 13:37:32.524 +01:00 [INF] Request finished HTTP/1.1 GET http://localhost:51893/ - 307 0 null 232.9069ms
+2025-10-30 13:37:47.988 +01:00 [INF] Request starting HTTP/1.1 GET http://localhost:51893/ - null null
+2025-10-30 13:37:48.442 +01:00 [INF] Request finished HTTP/1.1 GET http://localhost:51893/ - 307 0 null 324.9358ms
+2025-10-30 13:38:02.985 +01:00 [INF] Request starting HTTP/1.1 GET http://localhost:51893/ - null null
+2025-10-30 13:38:03.004 +01:00 [INF] Request finished HTTP/1.1 GET http://localhost:51893/ - 307 0 null 16.0816ms
+2025-10-30 13:38:33.335 +01:00 [INF] Request starting HTTP/2 GET https://localhost:51891/ - null null
+2025-10-30 13:38:33.342 +01:00 [INF] Request finished HTTP/2 GET https://localhost:51891/ - 404 0 null 8.4778ms
+2025-10-30 13:38:33.355 +01:00 [INF] Request reached the end of the middleware pipeline without being handled by application code. Request path: GET https://localhost:51891/, Response status code: 404
+2025-10-30 13:38:36.852 +01:00 [INF] Request starting HTTP/2 GET https://localhost:51891/ - null null
+2025-10-30 13:38:36.860 +01:00 [INF] Request finished HTTP/2 GET https://localhost:51891/ - 404 0 null 9.2269ms
+2025-10-30 13:38:36.865 +01:00 [INF] Request reached the end of the middleware pipeline without being handled by application code. Request path: GET https://localhost:51891/, Response status code: 404
+2025-10-30 13:38:39.584 +01:00 [INF] Request starting HTTP/2 GET https://localhost:51891/ - null null
+2025-10-30 13:38:39.595 +01:00 [INF] Request finished HTTP/2 GET https://localhost:51891/ - 404 0 null 12.8523ms
+2025-10-30 13:38:39.610 +01:00 [INF] Request reached the end of the middleware pipeline without being handled by application code. Request path: GET https://localhost:51891/, Response status code: 404
+2025-10-30 13:38:50.912 +01:00 [INF] Request starting HTTP/2 GET https://localhost:51891/ - null null
+2025-10-30 13:38:50.914 +01:00 [INF] Request finished HTTP/2 GET https://localhost:51891/ - 404 0 null 2.8721ms
+2025-10-30 13:38:50.945 +01:00 [INF] Request reached the end of the middleware pipeline without being handled by application code. Request path: GET https://localhost:51891/, Response status code: 404
+2025-10-30 13:39:27.685 +01:00 [INF] Application is shutting down...
+2025-10-30 13:39:37.119 +01:00 [INF] Executed DbCommand (11ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT 1
+2025-10-30 13:39:37.166 +01:00 [INF] Executed DbCommand (9ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+
+IF EXISTS
+    (SELECT *
+     FROM [sys].[objects] o
+     WHERE [o].[type] = 'U'
+     AND [o].[is_ms_shipped] = 0
+     AND NOT EXISTS (SELECT *
+         FROM [sys].[extended_properties] AS [ep]
+         WHERE [ep].[major_id] = [o].[object_id]
+             AND [ep].[minor_id] = 0
+             AND [ep].[class] = 1
+             AND [ep].[name] = N'microsoft_database_tools_support'
+    )
+)
+SELECT 1 ELSE SELECT 0
+2025-10-30 13:39:37.237 +01:00 [WRN] The ASP.NET Core developer certificate is not trusted. For information about trusting the ASP.NET Core developer certificate, see https://aka.ms/aspnet/https-trust-dev-cert.
+2025-10-30 13:39:37.258 +01:00 [INF] Now listening on: https://localhost:51891
+2025-10-30 13:39:37.261 +01:00 [INF] Now listening on: http://localhost:51893
+2025-10-30 13:39:37.264 +01:00 [INF] Application started. Press Ctrl+C to shut down.
+2025-10-30 13:39:37.265 +01:00 [INF] Hosting environment: Development
+2025-10-30 13:39:37.265 +01:00 [INF] Content root path: C:\Users\rapha\Desktop\KIP\KIP-Projekt\Projektumsetzung\dotnet\src\WebApi
+2025-10-30 13:39:56.531 +01:00 [INF] Request starting HTTP/2 GET https://localhost:51891/ - null null
+2025-10-30 13:39:56.655 +01:00 [INF] Request finished HTTP/2 GET https://localhost:51891/ - 404 0 null 95.9065ms
+2025-10-30 13:39:56.772 +01:00 [INF] Request reached the end of the middleware pipeline without being handled by application code. Request path: GET https://localhost:51891/, Response status code: 404
+2025-10-30 13:40:01.961 +01:00 [INF] Request starting HTTP/2 GET https://localhost:51891/ - null null
+2025-10-30 13:40:01.974 +01:00 [INF] Request finished HTTP/2 GET https://localhost:51891/ - 404 0 null 10.0625ms
+2025-10-30 13:40:02.055 +01:00 [INF] Request reached the end of the middleware pipeline without being handled by application code. Request path: GET https://localhost:51891/, Response status code: 404
+2025-10-30 13:40:03.525 +01:00 [INF] Request starting HTTP/2 GET https://localhost:51891/ - null null
+2025-10-30 13:40:03.537 +01:00 [INF] Request finished HTTP/2 GET https://localhost:51891/ - 404 0 null 8.9859ms
+2025-10-30 13:40:03.543 +01:00 [INF] Request reached the end of the middleware pipeline without being handled by application code. Request path: GET https://localhost:51891/, Response status code: 404
+2025-10-30 13:40:18.757 +01:00 [INF] Application is shutting down...
+2025-10-30 14:34:06.220 +01:00 [INF] Executed DbCommand (9ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+SELECT 1
+2025-10-30 14:34:06.283 +01:00 [INF] Executed DbCommand (15ms) [Parameters=[], CommandType='"Text"', CommandTimeout='30']
+
+IF EXISTS
+    (SELECT *
+     FROM [sys].[objects] o
+     WHERE [o].[type] = 'U'
+     AND [o].[is_ms_shipped] = 0
+     AND NOT EXISTS (SELECT *
+         FROM [sys].[extended_properties] AS [ep]
+         WHERE [ep].[major_id] = [o].[object_id]
+             AND [ep].[minor_id] = 0
+             AND [ep].[class] = 1
+             AND [ep].[name] = N'microsoft_database_tools_support'
+    )
+)
+SELECT 1 ELSE SELECT 0
+2025-10-30 14:34:06.353 +01:00 [WRN] The ASP.NET Core developer certificate is not trusted. For information about trusting the ASP.NET Core developer certificate, see https://aka.ms/aspnet/https-trust-dev-cert.
+2025-10-30 14:34:06.374 +01:00 [INF] Now listening on: https://localhost:51891
+2025-10-30 14:34:06.377 +01:00 [INF] Now listening on: http://localhost:51893
+2025-10-30 14:34:06.382 +01:00 [INF] Application started. Press Ctrl+C to shut down.
+2025-10-30 14:34:06.387 +01:00 [INF] Hosting environment: Development
+2025-10-30 14:34:06.387 +01:00 [INF] Content root path: C:\Users\rapha\Desktop\KIP\KIP-Projekt\Projektumsetzung\dotnet\src\WebApi
+2025-10-30 14:34:26.072 +01:00 [INF] Request starting HTTP/2 GET https://localhost:51891/ - null null
+2025-10-30 14:34:26.165 +01:00 [INF] Request finished HTTP/2 GET https://localhost:51891/ - 404 0 null 95.9411ms
+2025-10-30 14:34:26.236 +01:00 [INF] Request reached the end of the middleware pipeline without being handled by application code. Request path: GET https://localhost:51891/, Response status code: 404
+2025-10-30 14:34:29.650 +01:00 [INF] Request starting HTTP/2 GET https://localhost:51891/ - null null
+2025-10-30 14:34:29.656 +01:00 [INF] Request finished HTTP/2 GET https://localhost:51891/ - 404 0 null 5.8699ms
+2025-10-30 14:34:29.666 +01:00 [INF] Request reached the end of the middleware pipeline without being handled by application code. Request path: GET https://localhost:51891/, Response status code: 404
+2025-10-30 14:41:01.224 +01:00 [INF] Request starting HTTP/2 GET https://localhost:51891/ - null null
+2025-10-30 14:41:01.233 +01:00 [INF] Request finished HTTP/2 GET https://localhost:51891/ - 404 0 null 12.1397ms
+2025-10-30 14:41:01.526 +01:00 [INF] Request reached the end of the middleware pipeline without being handled by application code. Request path: GET https://localhost:51891/, Response status code: 404
+2025-10-30 14:42:15.034 +01:00 [INF] Request starting HTTP/2 GET https://localhost:51891/ - null null
+2025-10-30 14:42:15.390 +01:00 [INF] Request finished HTTP/2 GET https://localhost:51891/ - 404 0 null 306.3678ms
+2025-10-30 14:42:16.398 +01:00 [INF] Request reached the end of the middleware pipeline without being handled by application code. Request path: GET https://localhost:51891/, Response status code: 404

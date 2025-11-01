@@ -31,3 +31,4 @@ public class UpdatePlayerDto
     public int Number { get; set; }
     public PlayerRole Position { get; set; }
 }
+

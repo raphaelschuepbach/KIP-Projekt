@@ -69,3 +69,4 @@ public class PlayerService : IPlayerService
         return _mapper.Map<IEnumerable<PlayerDto>>(players);
     }
 }
+

@@ -72,3 +72,4 @@ public class EventRepository : IEventRepository
             .ToListAsync(cancellationToken);
     }
 }
+

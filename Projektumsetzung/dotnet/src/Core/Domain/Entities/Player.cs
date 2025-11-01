@@ -21,3 +21,4 @@ public class Player
     public string FullName => $"{FirstName} {LastName}";
     public string DisplayName => $"{Number} - {FullName}";
 }
+

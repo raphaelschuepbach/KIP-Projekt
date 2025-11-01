@@ -60,3 +60,4 @@ public class SyncController : ControllerBase
         return Ok(events);
     }
 }
+

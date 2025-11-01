@@ -55,3 +55,4 @@ public class GameTimerDto
     public TimeSpan? CurrentGameTime { get; set; }
     public int CurrentGameTimeSeconds { get; set; }
 }
+

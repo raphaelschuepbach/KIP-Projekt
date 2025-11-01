@@ -1,0 +1,16 @@
+C:\Users\rapha\Desktop\KIP\KIP-Projekt\Projektumsetzung\dotnet\src\Core\Application\obj\Debug\net8.0\UnihockeyStats.Application.csproj.AssemblyReference.cache
+C:\Users\rapha\Desktop\KIP\KIP-Projekt\Projektumsetzung\dotnet\src\Core\Application\obj\Debug\net8.0\UnihockeyStats.Application.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\rapha\Desktop\KIP\KIP-Projekt\Projektumsetzung\dotnet\src\Core\Application\obj\Debug\net8.0\UnihockeyStats.Application.AssemblyInfoInputs.cache
+C:\Users\rapha\Desktop\KIP\KIP-Projekt\Projektumsetzung\dotnet\src\Core\Application\obj\Debug\net8.0\UnihockeyStats.Application.AssemblyInfo.cs
+C:\Users\rapha\Desktop\KIP\KIP-Projekt\Projektumsetzung\dotnet\src\Core\Application\obj\Debug\net8.0\UnihockeyStats.Application.csproj.CoreCompileInputs.cache
+C:\Users\rapha\Desktop\KIP\KIP-Projekt\Projektumsetzung\dotnet\src\Core\Application\obj\Debug\net8.0\UnihockeyStats.Application.sourcelink.json
+C:\Users\rapha\Desktop\KIP\KIP-Projekt\Projektumsetzung\dotnet\src\Core\Application\bin\Debug\net8.0\UnihockeyStats.Application.deps.json
+C:\Users\rapha\Desktop\KIP\KIP-Projekt\Projektumsetzung\dotnet\src\Core\Application\bin\Debug\net8.0\UnihockeyStats.Application.dll
+C:\Users\rapha\Desktop\KIP\KIP-Projekt\Projektumsetzung\dotnet\src\Core\Application\bin\Debug\net8.0\UnihockeyStats.Application.pdb
+C:\Users\rapha\Desktop\KIP\KIP-Projekt\Projektumsetzung\dotnet\src\Core\Application\bin\Debug\net8.0\UnihockeyStats.Domain.dll
+C:\Users\rapha\Desktop\KIP\KIP-Projekt\Projektumsetzung\dotnet\src\Core\Application\bin\Debug\net8.0\UnihockeyStats.Domain.pdb
+C:\Users\rapha\Desktop\KIP\KIP-Projekt\Projektumsetzung\dotnet\src\Core\Application\obj\Debug\net8.0\Unihocke.95AFFA56.Up2Date
+C:\Users\rapha\Desktop\KIP\KIP-Projekt\Projektumsetzung\dotnet\src\Core\Application\obj\Debug\net8.0\UnihockeyStats.Application.dll
+C:\Users\rapha\Desktop\KIP\KIP-Projekt\Projektumsetzung\dotnet\src\Core\Application\obj\Debug\net8.0\refint\UnihockeyStats.Application.dll
+C:\Users\rapha\Desktop\KIP\KIP-Projekt\Projektumsetzung\dotnet\src\Core\Application\obj\Debug\net8.0\UnihockeyStats.Application.pdb
+C:\Users\rapha\Desktop\KIP\KIP-Projekt\Projektumsetzung\dotnet\src\Core\Application\obj\Debug\net8.0\ref\UnihockeyStats.Application.dll

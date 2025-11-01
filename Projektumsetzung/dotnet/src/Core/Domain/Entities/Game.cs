@@ -78,3 +78,4 @@ public class Game
 
     public bool IsLive => Status == GameStatus.Running;
 }
+

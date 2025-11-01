@@ -73,3 +73,4 @@ public class GameTimer
 
     public int CurrentGameTimeSeconds => (int)(CurrentGameTime?.TotalSeconds ?? 0);
 }
+

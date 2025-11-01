@@ -1,0 +1,25 @@
+{
+  "Files": [
+    {
+      "Id": "C:\\Users\\rapha\\Desktop\\KIP\\KIP-Projekt\\Projektumsetzung\\dotnet\\src\\BlazorServer\\wwwroot\\css\\app.css",
+      "PackagePath": "staticwebassets\\css\\app.css"
+    },
+    {
+      "Id": "obj\\Debug\\net8.0\\staticwebassets\\msbuild.UnihockeyStats.BlazorServer.Microsoft.AspNetCore.StaticWebAssets.props",
+      "PackagePath": "build\\Microsoft.AspNetCore.StaticWebAssets.props"
+    },
+    {
+      "Id": "obj\\Debug\\net8.0\\staticwebassets\\msbuild.build.UnihockeyStats.BlazorServer.props",
+      "PackagePath": "build\\UnihockeyStats.BlazorServer.props"
+    },
+    {
+      "Id": "obj\\Debug\\net8.0\\staticwebassets\\msbuild.buildMultiTargeting.UnihockeyStats.BlazorServer.props",
+      "PackagePath": "buildMultiTargeting\\UnihockeyStats.BlazorServer.props"
+    },
+    {
+      "Id": "obj\\Debug\\net8.0\\staticwebassets\\msbuild.buildTransitive.UnihockeyStats.BlazorServer.props",
+      "PackagePath": "buildTransitive\\UnihockeyStats.BlazorServer.props"
+    }
+  ],
+  "ElementsToRemove": []
+}

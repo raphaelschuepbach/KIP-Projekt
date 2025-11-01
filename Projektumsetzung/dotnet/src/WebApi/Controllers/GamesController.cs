@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using UnihockeyStats.Core.Application.DTOs;
 using UnihockeyStats.Core.Application.Interfaces;
 using UnihockeyStats.Domain.Enums;
+using UnihockeyStats.Infrastructure.Pdf;
 
 namespace UnihockeyStats.WebApi.Controllers;
 
@@ -10,10 +11,17 @@ namespace UnihockeyStats.WebApi.Controllers;
 public class GamesController : ControllerBase
 {
     private readonly IGameService _gameService;
+    private readonly IStatisticsService _statisticsService;
+    private readonly IPdfReportService _pdfReportService;
 
-    public GamesController(IGameService gameService)
+    public GamesController(
+        IGameService gameService,
+        IStatisticsService statisticsService,
+        IPdfReportService pdfReportService)
     {
         _gameService = gameService;
+        _statisticsService = statisticsService;
+        _pdfReportService = pdfReportService;
     }
 
     [HttpGet]
@@ -105,6 +113,21 @@ public class GamesController : ControllerBase
         try
         {
             var game = await _gameService.EndGameAsync(id, cancellationToken);
+            
+            // Generate PDF report in background
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    var statistics = await _statisticsService.GetStatisticsAsync(id, cancellationToken);
+                    await _pdfReportService.GenerateGameReportAsync(game, statistics, cancellationToken);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error generating PDF report for game {id}: {ex.Message}");
+                }
+            }, cancellationToken);
+            
             return Ok(game);
         }
         catch (ArgumentException ex)
@@ -146,8 +169,18 @@ public class GamesController : ControllerBase
     [HttpGet("{id}/report")]
     public async Task<ActionResult> GetGameReport(int id, CancellationToken cancellationToken = default)
     {
-        // TODO: Implement PDF generation
-        return NotFound("PDF generation not yet implemented");
+        if (!_pdfReportService.ReportExists(id))
+        {
+            return NotFound("PDF-Bericht für dieses Spiel wurde noch nicht generiert.");
+        }
+
+        var reportBytes = _pdfReportService.GetReportBytes(id);
+        if (reportBytes == null)
+        {
+            return NotFound("PDF-Bericht konnte nicht geladen werden.");
+        }
+
+        return File(reportBytes, "application/pdf", $"game_{id}_report.pdf");
     }
 }
 
@@ -160,3 +193,4 @@ public class StopPeriodDto
 {
     public Period Period { get; set; }
 }
+

@@ -25,3 +25,4 @@ public class MappingProfile : Profile
         CreateMap<UpdateEventDto, Event>();
     }
 }
+

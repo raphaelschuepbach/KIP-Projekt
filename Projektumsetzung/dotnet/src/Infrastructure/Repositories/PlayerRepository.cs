@@ -60,3 +60,4 @@ public class PlayerRepository : IPlayerRepository
             .ToListAsync(cancellationToken);
     }
 }
+

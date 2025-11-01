@@ -2,6 +2,10 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using UnihockeyStats.Core.Application.Interfaces;
+using UnihockeyStats.Infrastructure.ML;
+using UnihockeyStats.Infrastructure.ML.Interfaces;
+using UnihockeyStats.Infrastructure.ML.Services;
+using UnihockeyStats.Infrastructure.Pdf;
 using UnihockeyStats.Infrastructure.Persistence;
 using UnihockeyStats.Infrastructure.Repositories;
 
@@ -24,6 +28,14 @@ public static class DependencyInjection
         services.AddScoped<IGamePlayerRepository, GamePlayerRepository>();
         services.AddScoped<IGameTimerRepository, GameTimerRepository>();
 
+        // ML Services
+        services.AddSingleton<IPredictionService, OutcomePredictor>();
+        services.AddScoped<ModelTrainingService>();
+
+        // PDF Services
+        services.AddSingleton<IPdfReportService, PdfReportService>();
+
         return services;
     }
 }
+

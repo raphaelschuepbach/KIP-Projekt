@@ -24,3 +24,4 @@ public class StatisticsController : ControllerBase
         return Ok(statistics);
     }
 }
+

@@ -51,3 +51,4 @@ public interface IGameTimerRepository
     Task<GameTimer> UpdateAsync(GameTimer gameTimer, CancellationToken cancellationToken = default);
     Task DeleteAsync(int id, CancellationToken cancellationToken = default);
 }
+

@@ -39,3 +39,4 @@ public class UpdateEventDto
     public int GameTimeSeconds { get; set; }
     public string MetaJson { get; set; } = "{}";
 }
+

@@ -79,3 +79,4 @@ public class EventService : IEventService
         return _mapper.Map<IEnumerable<EventDto>>(events);
     }
 }
+

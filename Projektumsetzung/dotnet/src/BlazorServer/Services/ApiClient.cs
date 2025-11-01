@@ -1,5 +1,6 @@
 using System.Text.Json;
 using UnihockeyStats.Core.Application.DTOs;
+using UnihockeyStats.Core.Application.Interfaces;
 
 namespace UnihockeyStats.BlazorServer.Services;
 
@@ -133,4 +134,49 @@ public class ApiClient
         var json = await response.Content.ReadAsStringAsync(cancellationToken);
         return JsonSerializer.Deserialize<IEnumerable<EventDto>>(json, _jsonOptions) ?? new List<EventDto>();
     }
+
+    // Predictions
+    public async Task<GameOutcomePredictionDto?> GetPredictionAsync(int gameId, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var response = await _httpClient.GetAsync($"predictions/game/{gameId}", cancellationToken);
+            response.EnsureSuccessStatusCode();
+            var json = await response.Content.ReadAsStringAsync(cancellationToken);
+            return JsonSerializer.Deserialize<GameOutcomePredictionDto>(json, _jsonOptions);
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    // PDF Report
+    public async Task<byte[]?> DownloadReportAsync(int gameId, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var response = await _httpClient.GetAsync($"games/{gameId}/report", cancellationToken);
+            if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+                return null;
+            
+            response.EnsureSuccessStatusCode();
+            return await response.Content.ReadAsByteArrayAsync(cancellationToken);
+        }
+        catch
+        {
+            return null;
+        }
+    }
 }
+
+public class GameOutcomePredictionDto
+{
+    public bool IsAvailable { get; set; }
+    public string? Message { get; set; }
+    public float WinProbability { get; set; }
+    public float LossProbability { get; set; }
+    public bool PredictedWin { get; set; }
+    public string Confidence { get; set; } = string.Empty;
+}
+

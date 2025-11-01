@@ -93,3 +93,4 @@ public class EventsController : ControllerBase
         return Ok(events);
     }
 }
+

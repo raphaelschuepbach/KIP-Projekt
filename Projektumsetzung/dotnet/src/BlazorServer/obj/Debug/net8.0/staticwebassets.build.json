@@ -1,0 +1,51 @@
+{
+  "Version": 1,
+  "Hash": "/WQGCMnLIRjOXX5gdTEdHTY53323jH7187oIybZBWoQ=",
+  "Source": "UnihockeyStats.BlazorServer",
+  "BasePath": "_content/UnihockeyStats.BlazorServer",
+  "Mode": "Default",
+  "ManifestType": "Build",
+  "ReferencedProjectsConfiguration": [
+    {
+      "Identity": "C:\\Users\\rapha\\Desktop\\KIP\\KIP-Projekt\\Projektumsetzung\\dotnet\\src\\WebApi\\UnihockeyStats.WebApi.csproj",
+      "Version": 2,
+      "Source": "UnihockeyStats.WebApi",
+      "GetPublishAssetsTargets": "ComputeReferencedStaticWebAssetsPublishManifest;GetCurrentProjectPublishStaticWebAssetItems",
+      "AdditionalPublishProperties": "",
+      "AdditionalPublishPropertiesToRemove": "WebPublishProfileFile;TargetFramework",
+      "GetBuildAssetsTargets": "GetCurrentProjectBuildStaticWebAssetItems",
+      "AdditionalBuildProperties": "",
+      "AdditionalBuildPropertiesToRemove": "WebPublishProfileFile;TargetFramework"
+    }
+  ],
+  "DiscoveryPatterns": [
+    {
+      "Name": "UnihockeyStats.BlazorServer\\wwwroot",
+      "Source": "UnihockeyStats.BlazorServer",
+      "ContentRoot": "C:\\Users\\rapha\\Desktop\\KIP\\KIP-Projekt\\Projektumsetzung\\dotnet\\src\\BlazorServer\\wwwroot\\",
+      "BasePath": "_content/UnihockeyStats.BlazorServer",
+      "Pattern": "**"
+    }
+  ],
+  "Assets": [
+    {
+      "Identity": "C:\\Users\\rapha\\Desktop\\KIP\\KIP-Projekt\\Projektumsetzung\\dotnet\\src\\BlazorServer\\wwwroot\\css\\app.css",
+      "SourceId": "UnihockeyStats.BlazorServer",
+      "SourceType": "Discovered",
+      "ContentRoot": "C:\\Users\\rapha\\Desktop\\KIP\\KIP-Projekt\\Projektumsetzung\\dotnet\\src\\BlazorServer\\wwwroot\\",
+      "BasePath": "_content/UnihockeyStats.BlazorServer",
+      "RelativePath": "css/app.css",
+      "AssetKind": "All",
+      "AssetMode": "All",
+      "AssetRole": "Primary",
+      "AssetMergeBehavior": "PreferTarget",
+      "AssetMergeSource": "",
+      "RelatedAsset": "",
+      "AssetTraitName": "",
+      "AssetTraitValue": "",
+      "CopyToOutputDirectory": "Never",
+      "CopyToPublishDirectory": "PreserveNewest",
+      "OriginalItemSpec": "wwwroot\\css\\app.css"
+    }
+  ]
+}
