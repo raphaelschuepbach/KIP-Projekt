@@ -1,3 +1,0 @@
-﻿<Project>
-  <Import Project="..\buildMultiTargeting\UnihockeyStats.BlazorServer.props" />
-</Project>

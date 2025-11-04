@@ -1,0 +1,28 @@
+# Windows-optimierte Versionen mit vorgefertigten Wheels
+# Verwendung wenn normale requirements.txt Probleme macht
+
+# Backend Dependencies
+fastapi==0.104.1
+uvicorn[standard]==0.24.0
+sqlalchemy==2.0.23
+# psycopg2-binary - Versuche neuere Version falls 2.9.9 Fehler macht
+psycopg2-binary>=2.9.9
+pydantic==2.5.0
+pydantic-settings==2.1.0
+python-dotenv==1.0.0
+websockets==12.0
+
+# Dashboard Dependencies (gemeinsam)
+dash==2.14.1
+dash-bootstrap-components==1.5.0
+plotly==5.17.0
+# pandas und numpy - Windows-kompatible Versionen mit Wheels
+numpy==1.26.4
+pandas==2.1.4
+requests==2.31.0
+
+# ML & PDF Dependencies (Liveticker Dashboard)
+scikit-learn==1.3.2
+joblib==1.3.2
+reportlab==4.0.7
+

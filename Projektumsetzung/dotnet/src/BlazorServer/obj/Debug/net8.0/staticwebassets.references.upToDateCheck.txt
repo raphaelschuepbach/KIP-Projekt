@@ -1,1 +1,0 @@
-C:\Users\rapha\Desktop\KIP\KIP-Projekt\Projektumsetzung\dotnet\src\WebApi\obj\Debug\net8.0\staticwebassets.build.json

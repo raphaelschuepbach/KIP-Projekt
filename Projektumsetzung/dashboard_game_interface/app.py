@@ -1,0 +1,78 @@
+"""
+Haupt-Dash-App für Spiel-Interface-Dashboard
+"""
+import dash
+from dash import dcc, html
+import dash_bootstrap_components as dbc
+from layout import game_setup_layout, game_play_layout, game_summary_layout
+
+# Initialisiere Dash-App mit Bootstrap-Theme
+app = dash.Dash(
+    __name__,
+    external_stylesheets=[dbc.themes.BOOTSTRAP],
+    suppress_callback_exceptions=True
+)
+
+app.title = "Unihockey - Spiel-Interface"
+
+# Haupt-Layout mit Navigation
+app.layout = html.Div([
+    dcc.Location(id="url", refresh=False),
+    
+    # Navigation
+    dbc.NavbarSimple(
+        children=[
+            dbc.NavItem(dbc.NavLink("Setup", href="/setup")),
+            dbc.NavItem(dbc.NavLink("Spiel", href="/play")),
+            dbc.NavItem(dbc.NavLink("Zusammenfassung", href="/summary")),
+        ],
+        brand="Unihockey Spiel-Interface",
+        brand_href="/",
+        color="primary",
+        dark=True,
+        className="mb-4"
+    ),
+    
+    # Page Content
+    html.Div(id="page-content"),
+    
+    # Global Stores
+    dcc.Store(id="game-state-store", data={"game_id": None, "players": []}),
+    dcc.Store(id="global-timer-store", data={"seconds": 0, "is_running": False, "phase": "FIRST_HALF"}),
+])
+
+# Callback für Navigation
+@app.callback(
+    dash.dependencies.Output("page-content", "children"),
+    [dash.dependencies.Input("url", "pathname")]
+)
+def display_page(pathname):
+    """Navigiert zwischen Seiten"""
+    if pathname == "/play":
+        return game_play_layout()
+    elif pathname == "/summary":
+        return game_summary_layout()
+    else:  # "/" oder "/setup"
+        return game_setup_layout()
+
+
+# Importiere und registriere Callbacks
+from callbacks.game_callbacks import register_game_callbacks
+from callbacks.timer_callbacks import register_timer_callbacks
+from callbacks.event_callbacks import register_event_callbacks
+from callbacks.player_callbacks import register_player_callbacks
+from callbacks.navigation_callbacks import register_navigation_callbacks
+from callbacks.offline_callbacks import register_offline_callbacks
+
+# Registriere Callbacks
+register_game_callbacks(app)
+register_timer_callbacks(app)
+register_event_callbacks(app)
+register_player_callbacks(app)
+register_navigation_callbacks(app)
+register_offline_callbacks(app)
+
+
+if __name__ == "__main__":
+    app.run(debug=True, port=8501)
+

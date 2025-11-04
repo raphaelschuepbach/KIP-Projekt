@@ -1,7 +1,0 @@
-{
-  "UnihockeyStats.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null": "C:\\Users\\rapha\\Desktop\\KIP\\KIP-Projekt\\Projektumsetzung\\dotnet\\src\\Core\\Application",
-  "UnihockeyStats.BlazorServer, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null": "C:\\Users\\rapha\\Desktop\\KIP\\KIP-Projekt\\Projektumsetzung\\dotnet\\src\\BlazorServer",
-  "UnihockeyStats.Domain, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null": "C:\\Users\\rapha\\Desktop\\KIP\\KIP-Projekt\\Projektumsetzung\\dotnet\\src\\Core\\Domain",
-  "UnihockeyStats.Infrastructure, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null": "C:\\Users\\rapha\\Desktop\\KIP\\KIP-Projekt\\Projektumsetzung\\dotnet\\src\\Infrastructure",
-  "UnihockeyStats.WebApi, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null": "C:\\Users\\rapha\\Desktop\\KIP\\KIP-Projekt\\Projektumsetzung\\dotnet\\src\\WebApi"
-}

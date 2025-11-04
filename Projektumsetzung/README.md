@@ -1,98 +1,181 @@
-# Unihockey Stats - KI-gestützte Live-Datenerfassung
+# Projektumsetzung - Unihockey Statistics System
 
-Ein vollständiges System für die Live-Erfassung von Unihockey-Statistiken mit KI-Vorhersagen und Dashboard.
+Dieser Ordner enthält die vollständige Implementierung des Unihockey Statistics Systems.
 
-## Projekt-Übersicht
+## Projektstruktur
 
-**Ziel:** Native Android-App für Live-Spielstatistiken gekoppelt mit Streamlit-Dashboard für Liveticker, Grafiken, KI-Vorhersagen und PDF-Berichte.
+```
+Projektumsetzung/
+├── backend/              # FastAPI Backend
+├── dashboard_game_interface/   # Game Interface Dashboard
+├── dashboard_liveticker/       # Liveticker Dashboard
+├── requirements.txt      # Gemeinsame Dependencies
+└── README.md            # Diese Datei
+```
 
-**Hauptkomponenten:**
-1. **Android-App (Tablet)** - Datenerfassung während des Spiels
-2. **Python Backend (FastAPI)** - API & Datenverwaltung
-3. **Streamlit Dashboard** - Visualisierung & Liveticker
-4. **KI-Modul** - Vorhersagen
-5. **PDF-Generator** - Spielzusammenfassungen
+## Schnellstart - Einmal Setup, dann nur noch starten!
 
-## Architektur
+### ⚡ Schnellste Methode (Empfohlen!)
 
-### Backend (FastAPI)
-- **Framework:** FastAPI mit SQLAlchemy
-- **Datenbank:** PostgreSQL (Produktion), SQLite (Development)
-- **Features:** REST API, WebSocket für Live-Updates
-- **Endpoints:** Players, Games, Events, Statistics
+**1. Einmal Setup ausführen:**
+```powershell
+.\complete_setup.ps1
+```
 
-### Android App
-- **Sprache:** Kotlin mit Jetpack Compose
-- **Architektur:** MVVM mit Repository Pattern
-- **Datenbank:** Room (SQLite) für Offline-Speicherung
-- **Features:** Live-Datenerfassung, Offline-Sync, WebSocket-Updates
+**2. Dann nur noch starten:**
+```powershell
+.\start_all.ps1
+```
 
-### Dashboard (Streamlit)
-- **Framework:** Streamlit
-- **Features:** Liveticker, Grafiken, KI-Vorhersagen, PDF-Export
+Fertig! Alle Komponenten laufen.
 
-## Setup
+Siehe `README_SETUP.md` für Details.
 
-### Backend Setup
-```bash
-cd backend
+---
+
+### Option 1: Automatisches Setup (Alternative)
+
+**PowerShell:**
+```powershell
+.\setup.ps1
+```
+
+**CMD:**
+```cmd
+setup.bat
+```
+
+### Option 2: Manuelle Installation
+
+#### 1. Virtuelle Umgebung erstellen
+
+```powershell
+# Im Hauptordner Projektumsetzung
+python -m venv venv
+
+# Aktivieren (Windows PowerShell)
+.\venv\Scripts\Activate.ps1
+
+# Aktivieren (Windows CMD)
+venv\Scripts\activate.bat
+```
+
+**Falls ExecutionPolicy-Fehler (PowerShell):**
+```powershell
+Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
+```
+
+#### 2. Dependencies installieren
+
+```powershell
+pip install --upgrade pip
 pip install -r requirements.txt
-# PostgreSQL Datenbank einrichten und .env konfigurieren
-uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 ```
 
-### Android Setup
-```bash
-cd android
-# Android Studio öffnen und Projekt importieren
-# Gradle Sync durchführen
-# App auf Tablet/Emulator installieren
+**Falls `psycopg2-binary` Probleme macht (Windows):**
+- Installiere eine neuere Version: `pip install psycopg2-binary --upgrade`
+- Oder verwende SQLite für Entwicklung: Ändere `DATABASE_URL` in `.env` zu SQLite
+
+**Falls `pandas`/`numpy` Installationsfehler (C++ Compiler):**
+- **Empfohlen:** Verwende `.\install_windows.ps1` (nutzt nur vorgefertigte Wheels)
+- Oder siehe `INSTALL_WINDOWS.md` für weitere Lösungen
+
+### 3. Umgebungsvariablen konfigurieren
+
+Erstelle eine `.env` Datei im `backend/` Ordner:
+
+```env
+DATABASE_URL=postgresql://user:password@localhost:5432/unihockey
+# Oder für SQLite (Entwicklung):
+# DATABASE_URL=sqlite:///./unihockey.db
+
+HOST=0.0.0.0
+PORT=8000
 ```
 
-## API Endpoints
+### 4. Datenbank initialisieren
 
-### Players
-- `GET /api/players` - Alle Spieler
-- `GET /api/players/{id}` - Einzelner Spieler
-- `POST /api/players` - Neuen Spieler erstellen
-- `DELETE /api/players/{id}` - Spieler löschen
+```powershell
+cd backend
+python init_players.py
+```
 
-### Games
-- `POST /api/games` - Neues Spiel erstellen
-- `GET /api/games` - Alle Spiele
-- `GET /api/games/{id}` - Spiel mit Details
-- `PATCH /api/games/{id}/status` - Status ändern
-- `GET /api/games/{id}/players` - Spieler des Spiels
+## Starten der Anwendung
 
-### Events
-- `POST /api/events` - Neues Event erstellen
-- `GET /api/games/{id}/events` - Events eines Spiels
-- `POST /api/games/{id}/events/undo` - Letztes Event rückgängig
-- `GET /api/games/{id}/statistics` - Statistiken
+### Option 1: Alle Komponenten automatisch starten (Empfohlen)
 
-### WebSocket
-- `WS /ws/games/{id}` - Live-Updates für ein Spiel
+**PowerShell:**
+```powershell
+.\start_all.ps1
+```
 
-## Event-Typen
+Dies startet alle Komponenten in separaten Fenstern.
 
-- **Tore & Assists:** `goal`, `assist`
-- **Plus/Minus:** `plus`, `minus`
-- **Strafen:** `penalty`
-- **Bully:** `bully_won`, `bully_lost`
-- **Powerplay/Boxplay:** `powerplay_plus`, `powerplay_minus`, `boxplay_plus`, `boxplay_minus`
-- **Linien:** `line_plus`, `line_minus`
+### Option 2: Manuell starten
 
-## Entwicklung
+#### Backend starten
 
-Das Projekt folgt der Implementierungsanleitung in `blueprint/unihockey_implementation_plan.md` mit 25 sequenziellen Prompts.
+```powershell
+cd backend
+python -m uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+```
 
-### Aktueller Status
-- ✅ Backend Grundstruktur (Prompts 1-7)
-- ✅ Android App Setup (Prompt 8)
-- 🔄 Room-Datenbank (Prompt 9)
-- ⏳ Domain-Modelle (Prompt 10)
-- ⏳ Weitere Prompts...
+#### Game Interface Dashboard starten
 
-## Lizenz
+In einem neuen Terminal:
 
-Projekt für Raphael Schüpbach - KIP Modul
+```powershell
+cd dashboard_game_interface
+python app.py
+```
+
+Dashboard läuft auf: http://localhost:8501
+
+#### Liveticker Dashboard starten
+
+In einem weiteren Terminal:
+
+```powershell
+cd dashboard_liveticker
+python app.py
+```
+
+Dashboard läuft auf: http://localhost:8502
+
+## Entwicklung mit SQLite (ohne PostgreSQL)
+
+Falls PostgreSQL nicht installiert ist, kann SQLite verwendet werden:
+
+1. Ändere `DATABASE_URL` in `.env`:
+   ```env
+   DATABASE_URL=sqlite:///./unihockey.db
+   ```
+
+2. Installiere SQLAlchemy mit SQLite-Unterstützung (bereits in requirements.txt)
+
+3. Starte das Backend wie gewohnt
+
+## Troubleshooting
+
+### psycopg2-binary Installationsfehler
+
+**Problem:** `pg_config executable not found`
+
+**Lösungen:**
+1. Installiere eine neuere Version: `pip install psycopg2-binary --upgrade`
+2. Verwende SQLite für Entwicklung (siehe oben)
+3. Installiere PostgreSQL-Tools und füge sie zum PATH hinzu
+
+### Port bereits belegt
+
+Wenn Port 8000, 8501 oder 8502 bereits belegt ist:
+- Ändere die Ports in den jeweiligen `app.py` Dateien
+- Oder beende die anderen Prozesse
+
+## Weitere Informationen
+
+Siehe auch:
+- `backend/README.md` - Backend-Dokumentation
+- `dashboard_game_interface/README.md` - Game Interface Dashboard
+- `dashboard_liveticker/README.md` - Liveticker Dashboard
+

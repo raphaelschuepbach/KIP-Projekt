@@ -1,3 +1,0 @@
-2025-10-30 11:50:23.706 +01:00 [INF] User profile is available. Using 'C:\Users\rapha\AppData\Local\ASP.NET\DataProtection-Keys' as key repository and Windows DPAPI to encrypt keys at rest.
-2025-10-30 13:40:57.820 +01:00 [INF] User profile is available. Using 'C:\Users\rapha\AppData\Local\ASP.NET\DataProtection-Keys' as key repository and Windows DPAPI to encrypt keys at rest.
-2025-10-30 14:35:02.941 +01:00 [INF] User profile is available. Using 'C:\Users\rapha\AppData\Local\ASP.NET\DataProtection-Keys' as key repository and Windows DPAPI to encrypt keys at rest.
