@@ -83,3 +83,18 @@ async def get_game_players(game_id: int, db: Session = Depends(get_db)):
             ))
     return player_info
 
+
+@router.delete("/{game_id}", status_code=200)
+async def delete_game(game_id: int, db: Session = Depends(get_db)):
+    """Löscht ein einzelnes Spiel aus der Datenbank"""
+    success = await crud.game.delete_game(db, game_id)
+    if not success:
+        raise HTTPException(status_code=404, detail="Spiel nicht gefunden")
+    return {"message": f"Spiel {game_id} gelöscht", "deleted": True}
+
+
+@router.delete("/all", status_code=200)
+async def delete_all_games(db: Session = Depends(get_db)):
+    """Löscht alle Spiele aus der Datenbank"""
+    count = await crud.game.delete_all_games(db)
+    return {"message": f"{count} Spiele gelöscht", "deleted_count": count}

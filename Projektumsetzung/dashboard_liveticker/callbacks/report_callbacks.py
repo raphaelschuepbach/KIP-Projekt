@@ -14,15 +14,42 @@ def register_report_callbacks(app):
     """Registriert Report-Callbacks"""
     
     @app.callback(
+        [Output("report-game-select", "options"),
+         Output("report-game-select", "value")],
+        [Input("url", "pathname")]
+    )
+    def populate_report_game_selector(pathname):
+        """Befüllt die Spiele-Auswahl - nur auf Bericht-Seite"""
+        # Nur ausführen, wenn wir auf der Bericht-Seite sind
+        if pathname != "/report":
+            return [], None
+        
+        try:
+            games = api_client.get_games()
+            options = []
+            for g in games:
+                label = f"{g.get('opponent_name', 'Unbekannt')} ({g.get('status', 'unbekannt')})"
+                options.append({"label": label, "value": g["id"]})
+            default_value = options[0]["value"] if options else None
+            return options, default_value
+        except Exception:
+            return [], None
+    
+    @app.callback(
         [Output("report-content", "children"),
          Output("pdf-download-button", "n_clicks"),
          Output("pdf-download-link", "href")],
-        [Input("report-game-select", "value"),
+        [Input("url", "pathname"),
+         Input("report-game-select", "value"),
          Input("pdf-download-button", "n_clicks")],
         [State("pdf-download-link", "href")]
     )
-    def update_report(game_id, download_clicks, current_href):
-        """Aktualisiert Spielbericht"""
+    def update_report(pathname, game_id, download_clicks, current_href):
+        """Aktualisiert Spielbericht - nur auf Bericht-Seite"""
+        # Nur ausführen, wenn wir auf der Bericht-Seite sind
+        if pathname != "/report":
+            return html.Div(), 0, ""
+        
         if not game_id:
             return html.Div("Kein Spiel ausgewählt"), 0, ""
         

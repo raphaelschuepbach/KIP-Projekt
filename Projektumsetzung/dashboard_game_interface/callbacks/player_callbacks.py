@@ -5,7 +5,8 @@ from dash import Input, Output, State, callback_context, html
 import dash_bootstrap_components as dbc
 from dash.dependencies import ALL
 from dash import no_update
-from components.player_buttons import create_player_button_grid
+from components.player_buttons import create_players_by_line
+from components.line_buttons import create_line_buttons
 from utils.event_types import EventType, get_event_display_name
 
 
@@ -15,27 +16,134 @@ def register_player_callbacks(app):
     @app.callback(
         Output("player-buttons-container", "children"),
         [Input("url", "pathname"),
-         Input("game-state-store", "data")]
+         Input("game-state-store", "data"),
+         Input("events-store", "data"),
+         Input("event-created-trigger", "data"),
+         Input("undo-trigger", "n_clicks"),
+         Input("update-interval", "n_intervals")]
     )
-    def load_player_buttons(pathname, game_state):
-        """Lädt Spieler-Buttons für aktuelles Spiel"""
+    def load_player_buttons(pathname, game_state, events, event_trigger, undo_trigger, n_intervals):
+        """Lädt Spieler-Buttons für aktuelles Spiel mit Event-Zählung"""
+        from dash import callback_context
+        
+        ctx = callback_context
+        
         if pathname != "/play":
             return html.Div()
         
         game_id = game_state.get("game_id") if game_state else None
         if not game_id:
-            return html.Div("Kein Spiel ausgewählt")
+            return html.Div("Kein Spiel ausgewählt", className="text-muted")
         
         try:
             from services.api_client import api_client
             game = api_client.get_game(game_id)
-            players = game.get("players", [])
+            
+            # Prüfe ob Spiel beendet ist
+            game_status = game.get("status", "pending")
+            is_finished = game_status == "finished"
+            print(f"DEBUG: load_player_buttons: Game geladen: {game}")  # Debug-Output
+            
+            # Spieler können in game.players oder game.game_players sein
+            players = game.get("players", []) or game.get("game_players", [])
+            
+            print(f"DEBUG: load_player_buttons: Spieler gefunden: {len(players) if players else 0}")  # Debug-Output
+            print(f"DEBUG: load_player_buttons: Spieler-Daten: {players}")  # Debug-Output
             
             if not players:
-                return html.Div("Keine Spieler im Spiel")
+                return html.Div("Keine Spieler im Spiel", className="text-muted")
             
-            return create_player_button_grid(players)
+            # Prüfe ob der Callback durch event-created-trigger oder undo-trigger getriggert wurde
+            # Wenn ja, lade Events direkt vom Server, um sicherzustellen, dass wir die neuesten Events haben
+            trigger_id = ctx.triggered[0]["prop_id"] if ctx.triggered else ""
+            if "event-created-trigger" in trigger_id or "undo-trigger" in trigger_id:
+                print(f"DEBUG: load_player_buttons: Event-Trigger erkannt, lade Events direkt vom Server")
+                try:
+                    events = api_client.get_game_events(game_id)
+                    print(f"DEBUG: load_player_buttons: Events direkt vom Server geladen: {len(events)} Events")
+                except Exception as e:
+                    print(f"DEBUG: Fehler beim Laden der Events vom Server: {e}")
+                    events = events or []
+            else:
+                # Verwende Events aus events-store
+                events = events or []
+            
+            # Berechne Event-Zählung pro Spieler
+            player_event_counts = {}  # player_id -> {event_type: count}
+            for event in events:
+                if event.get("is_deleted", False):
+                    continue
+                player_id = event.get("player_id")
+                event_type = event.get("event_type")
+                if player_id is not None and event_type:
+                    # Stelle sicher, dass player_id ein Integer ist für konsistenten Vergleich
+                    try:
+                        player_id = int(player_id)
+                    except (ValueError, TypeError):
+                        continue
+                    
+                    if player_id not in player_event_counts:
+                        player_event_counts[player_id] = {}
+                    player_event_counts[player_id][event_type] = player_event_counts[player_id].get(event_type, 0) + 1
+            
+            print(f"DEBUG: load_player_buttons: Event-Zählung berechnet: {player_event_counts}")  # Debug-Output
+            
+            # Wenn players nur player_id hat, lade vollständige Spieler-Daten
+            enriched_players = []
+            for player in players:
+                # Prüfe ob player_id vorhanden ist
+                player_id = player.get("id") or player.get("player_id")
+                if player_id is not None:
+                    # Stelle sicher, dass player_id ein Integer ist für konsistenten Vergleich
+                    try:
+                        player_id = int(player_id)
+                    except (ValueError, TypeError):
+                        print(f"WARNUNG: Ungültige player_id: {player_id}")
+                        continue
+                    
+                    # Versuche vollständige Spieler-Daten zu laden
+                    try:
+                        full_player = api_client.get_player(player_id)
+                        # Merge mit game player data (line_number, etc.)
+                        enriched_player = {
+                            "id": full_player.get("id"),
+                            "player_id": player_id,
+                            "name": full_player.get("name"),
+                            "role": full_player.get("role", "field_player"),
+                            "line_number": player.get("line_number"),
+                            "event_counts": player_event_counts.get(player_id, {})
+                        }
+                        enriched_players.append(enriched_player)
+                    except:
+                        # Fallback: verwende vorhandene Daten
+                        enriched_player = {
+                            "id": player_id,
+                            "player_id": player_id,
+                            "name": player.get("name", f"Spieler {player_id}"),
+                            "role": player.get("role", "field_player"),
+                            "line_number": player.get("line_number"),
+                            "event_counts": player_event_counts.get(player_id, {})
+                        }
+                        enriched_players.append(enriched_player)
+                else:
+                    # Player hat bereits vollständige Daten
+                    player_id = player.get("id") or player.get("player_id")
+                    if player_id is not None:
+                        try:
+                            player_id = int(player_id)
+                        except (ValueError, TypeError):
+                            player_id = None
+                    if player_id is not None:
+                        player["event_counts"] = player_event_counts.get(player_id, {})
+                        enriched_players.append(player)
+            
+            print(f"DEBUG: load_player_buttons: Enriched players: {enriched_players}")  # Debug-Output
+            
+            return create_players_by_line(enriched_players, is_finished=is_finished)
         except Exception as e:
+            import traceback
+            error_msg = f"Fehler beim Laden der Spieler: {e}\n{traceback.format_exc()}"
+            print(f"DEBUG ERROR: {error_msg}")  # Debug-Output
             return html.Div(f"Fehler beim Laden der Spieler: {e}", className="text-danger")
     
     
@@ -186,4 +294,57 @@ def register_player_callbacks(app):
             return current_data
         
         return no_update
+    
+    @app.callback(
+        Output("line-buttons-container", "children"),
+        [Input("url", "pathname"),
+         Input("game-state-store", "data"),
+         Input("timer-state-store", "data"),
+         Input("events-store", "data"),
+         Input("update-interval", "n_intervals")]
+    )
+    def load_line_buttons(pathname, game_state, timer_state, events, n_intervals):
+        """Lädt Linien-Buttons für aktuelles Spiel mit Statistiken"""
+        if pathname != "/play":
+            return html.Div()
+        
+        game_id = game_state.get("game_id") if game_state else None
+        timer_state = timer_state or {"is_running": False}
+        is_running = timer_state.get("is_running", False)
+        
+        # Buttons nur aktiv wenn Spiel ausgewählt und läuft
+        if not game_id or not is_running:
+            return html.Div("Warten auf Spielstart...", className="text-muted")
+        
+        # Prüfe ob Spiel beendet ist
+        is_finished = False
+        if game_id:
+            try:
+                from services.api_client import api_client
+                game = api_client.get_game(game_id)
+                game_status = game.get("status", "pending")
+                is_finished = game_status == "finished"
+            except:
+                pass
+        
+        # Berechne Linien-Statistiken
+        events = events or []
+        line_stats = {}  # {line_number: {"plus": count, "minus": count}}
+        
+        for event in events:
+            if event.get("is_deleted", False):
+                continue
+            event_type = event.get("event_type")
+            line_number = event.get("line_number")
+            
+            if line_number and event_type in ["line_plus", "line_minus"]:
+                if line_number not in line_stats:
+                    line_stats[line_number] = {"plus": 0, "minus": 0}
+                
+                if event_type == "line_plus":
+                    line_stats[line_number]["plus"] += 1
+                elif event_type == "line_minus":
+                    line_stats[line_number]["minus"] += 1
+        
+        return create_line_buttons(is_finished=is_finished, line_stats=line_stats)
 

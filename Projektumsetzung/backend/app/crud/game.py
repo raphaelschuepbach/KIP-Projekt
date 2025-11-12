@@ -70,3 +70,39 @@ async def get_game_players(db: Session, game_id: int) -> List[GamePlayer]:
     )
     return result.scalars().all()
 
+
+async def delete_game(db: Session, game_id: int) -> bool:
+    """Löscht ein einzelnes Spiel aus der Datenbank"""
+    game = await get_game(db, game_id)
+    if not game:
+        return False
+    
+    # Lösche zuerst alle GamePlayer-Einträge
+    game_players = await get_game_players(db, game_id)
+    for gp in game_players:
+        db.delete(gp)
+    
+    # Lösche das Spiel
+    db.delete(game)
+    db.commit()
+    return True
+
+
+async def delete_all_games(db: Session) -> int:
+    """Löscht alle Spiele aus der Datenbank"""
+    # Hole alle Spiele
+    games = await get_all_games(db, None)
+    count = len(games)
+    
+    # Lösche zuerst alle GamePlayer-Einträge
+    for game in games:
+        game_players = await get_game_players(db, game.id)
+        for gp in game_players:
+            db.delete(gp)
+    
+    # Lösche alle Spiele
+    for game in games:
+        db.delete(game)
+    
+    db.commit()
+    return count

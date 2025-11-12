@@ -14,16 +14,28 @@ class ApiClient:
             "Content-Type": "application/json",
             "Accept": "application/json"
         })
+        print(f"DEBUG: ApiClient initialisiert mit BASE_URL: {self.base_url}")
     
     def _request(self, method: str, endpoint: str, **kwargs) -> Dict[str, Any]:
         """Führt HTTP-Request aus"""
         url = f"{self.base_url}{endpoint}"
+        print(f"DEBUG: API Request: {method} {url}")
         try:
             response = self.session.request(method, url, **kwargs)
             response.raise_for_status()
-            return response.json() if response.content else {}
+            result = response.json() if response.content else {}
+            print(f"DEBUG: API Response erfolgreich: {result}")
+            return result
         except requests.exceptions.RequestException as e:
-            raise Exception(f"API-Request fehlgeschlagen: {e}")
+            error_msg = f"API-Request fehlgeschlagen: {e}"
+            if hasattr(e, 'response') and e.response is not None:
+                try:
+                    error_detail = e.response.json()
+                    error_msg += f" - Details: {error_detail}"
+                except:
+                    error_msg += f" - Status: {e.response.status_code} - Text: {e.response.text}"
+            print(f"DEBUG ERROR: {error_msg}")
+            raise Exception(error_msg)
     
     # Players
     def get_players(self) -> List[Dict]:
@@ -56,6 +68,10 @@ class ApiClient:
         """Aktualisiert Spiel-Status"""
         return self._request("PATCH", f"/api/games/{game_id}/status", params={"status": status})
     
+    def delete_game(self, game_id: int) -> Dict:
+        """Löscht ein Spiel"""
+        return self._request("DELETE", f"/api/games/{game_id}")
+    
     def get_game_players(self, game_id: int) -> List[Dict]:
         """Lädt Spieler eines Spiels"""
         return self._request("GET", f"/api/games/{game_id}/players")
@@ -63,19 +79,26 @@ class ApiClient:
     # Events
     def create_event(self, event_data: Dict) -> Dict:
         """Erstellt ein Event"""
-        return self._request("POST", "/api/events", json=event_data)
+        print(f"DEBUG: API Client: Erstelle Event via POST /api/events mit Daten: {event_data}")
+        try:
+            result = self._request("POST", "/api/events", json=event_data)
+            print(f"DEBUG: API Client: Event erfolgreich erstellt: {result}")
+            return result
+        except Exception as e:
+            print(f"DEBUG: API Client: Fehler beim Erstellen des Events: {e}")
+            raise
     
     def get_game_events(self, game_id: int) -> List[Dict]:
         """Lädt alle Events eines Spiels"""
-        return self._request("GET", f"/api/games/{game_id}/events")
+        return self._request("GET", f"/api/events/games/{game_id}")
     
     def undo_latest_event(self, game_id: int) -> Dict:
         """Macht letztes Event rückgängig"""
-        return self._request("POST", f"/api/games/{game_id}/events/undo")
+        return self._request("POST", f"/api/events/games/{game_id}/undo")
     
     def get_statistics(self, game_id: int) -> Dict:
         """Lädt Statistiken für ein Spiel"""
-        return self._request("GET", f"/api/games/{game_id}/statistics")
+        return self._request("GET", f"/api/events/games/{game_id}/statistics")
     
     def health_check(self) -> Dict:
         """Health-Check"""
@@ -84,4 +107,3 @@ class ApiClient:
 
 # Globale Instanz
 api_client = ApiClient()
-

@@ -84,13 +84,14 @@ async def get_event_statistics(db: Session, game_id: int) -> Dict[str, Any]:
         "player_goals": {},
         "player_assists": {},
         "player_plus_minus": {},
+        "player_penalties": {},
         "line_plus_minus": {1: 0, 2: 0, 3: 0},
         "player_bully_won": {},
         "player_bully_lost": {},
-        "powerplay_plus": 0,
-        "powerplay_minus": 0,
-        "boxplay_plus": 0,
-        "boxplay_minus": 0,
+        "player_powerplay_plus": {},
+        "player_powerplay_minus": {},
+        "player_boxplay_plus": {},
+        "player_boxplay_minus": {},
     }
     
     for event in events:
@@ -102,9 +103,22 @@ async def get_event_statistics(db: Session, game_id: int) -> Dict[str, Any]:
         if event_type == EventType.GOAL and player_id:
             stats["player_goals"][player_id] = stats["player_goals"].get(player_id, 0) + 1
         
-        # Assists
+        # Assists - nur zählen wenn es ein zugehöriges Tor gibt
         if event_type == EventType.ASSIST and player_id:
-            stats["player_assists"][player_id] = stats["player_assists"].get(player_id, 0) + 1
+            # Prüfe ob es ein Tor mit dem gleichen game_time gibt (oder innerhalb von ±20 Sekunden)
+            assist_time = event.game_time
+            has_goal = False
+            for other_event in events:
+                if (other_event.event_type == EventType.GOAL and 
+                    other_event.game_time >= max(0, assist_time - 20) and
+                    other_event.game_time <= assist_time + 20 and
+                    not other_event.is_deleted):
+                    has_goal = True
+                    break
+            
+            # Nur zählen wenn ein Tor gefunden wurde
+            if has_goal:
+                stats["player_assists"][player_id] = stats["player_assists"].get(player_id, 0) + 1
         
         # Plus/Minus
         if event_type == EventType.PLUS:
@@ -119,21 +133,40 @@ async def get_event_statistics(db: Session, game_id: int) -> Dict[str, Any]:
             if line_num:
                 stats["line_plus_minus"][line_num] = stats["line_plus_minus"].get(line_num, 0) - 1
         
+        # Linien-Plus/Minus (von Linien-Buttons)
+        if event_type == EventType.LINE_PLUS and line_num:
+            stats["line_plus_minus"][line_num] = stats["line_plus_minus"].get(line_num, 0) + 1
+        
+        if event_type == EventType.LINE_MINUS and line_num:
+            stats["line_plus_minus"][line_num] = stats["line_plus_minus"].get(line_num, 0) - 1
+        
+        # Strafen
+        if event_type == EventType.PENALTY and player_id:
+            stats["player_penalties"][player_id] = stats["player_penalties"].get(player_id, 0) + 1
+        
         # Bully
         if event_type == EventType.BULLY_WON and player_id:
             stats["player_bully_won"][player_id] = stats["player_bully_won"].get(player_id, 0) + 1
         if event_type == EventType.BULLY_LOST and player_id:
             stats["player_bully_lost"][player_id] = stats["player_bully_lost"].get(player_id, 0) + 1
         
-        # Powerplay/Boxplay
-        if event_type == EventType.POWERPLAY_PLUS:
-            stats["powerplay_plus"] += 1
-        if event_type == EventType.POWERPLAY_MINUS:
-            stats["powerplay_minus"] += 1
-        if event_type == EventType.BOXPLAY_PLUS:
-            stats["boxplay_plus"] += 1
-        if event_type == EventType.BOXPLAY_MINUS:
-            stats["boxplay_minus"] += 1
+        # Powerplay/Boxplay pro Spieler
+        if event_type == EventType.POWERPLAY_PLUS and player_id:
+            if "player_powerplay_plus" not in stats:
+                stats["player_powerplay_plus"] = {}
+            stats["player_powerplay_plus"][player_id] = stats["player_powerplay_plus"].get(player_id, 0) + 1
+        if event_type == EventType.POWERPLAY_MINUS and player_id:
+            if "player_powerplay_minus" not in stats:
+                stats["player_powerplay_minus"] = {}
+            stats["player_powerplay_minus"][player_id] = stats["player_powerplay_minus"].get(player_id, 0) + 1
+        if event_type == EventType.BOXPLAY_PLUS and player_id:
+            if "player_boxplay_plus" not in stats:
+                stats["player_boxplay_plus"] = {}
+            stats["player_boxplay_plus"][player_id] = stats["player_boxplay_plus"].get(player_id, 0) + 1
+        if event_type == EventType.BOXPLAY_MINUS and player_id:
+            if "player_boxplay_minus" not in stats:
+                stats["player_boxplay_minus"] = {}
+            stats["player_boxplay_minus"][player_id] = stats["player_boxplay_minus"].get(player_id, 0) + 1
     
     return stats
 

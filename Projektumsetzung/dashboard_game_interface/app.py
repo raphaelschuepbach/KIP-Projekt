@@ -4,12 +4,15 @@ Haupt-Dash-App für Spiel-Interface-Dashboard
 import dash
 from dash import dcc, html
 import dash_bootstrap_components as dbc
-from layout import game_setup_layout, game_play_layout, game_summary_layout
+from layout import home_layout, game_setup_layout, game_play_layout, game_summary_layout
 
-# Initialisiere Dash-App mit Bootstrap-Theme
+# Initialisiere Dash-App mit Bootstrap-Theme und Font Awesome
 app = dash.Dash(
     __name__,
-    external_stylesheets=[dbc.themes.BOOTSTRAP],
+    external_stylesheets=[
+        dbc.themes.BOOTSTRAP,
+        "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"
+    ],
     suppress_callback_exceptions=True
 )
 
@@ -22,11 +25,10 @@ app.layout = html.Div([
     # Navigation
     dbc.NavbarSimple(
         children=[
-            dbc.NavItem(dbc.NavLink("Setup", href="/setup")),
+            dbc.NavItem(dbc.NavLink("Spiel erstellen", href="/setup")),
             dbc.NavItem(dbc.NavLink("Spiel", href="/play")),
-            dbc.NavItem(dbc.NavLink("Zusammenfassung", href="/summary")),
         ],
-        brand="Unihockey Spiel-Interface",
+        brand="UHC Wygorazzi Wyssachen",
         brand_href="/",
         color="primary",
         dark=True,
@@ -39,6 +41,71 @@ app.layout = html.Div([
     # Global Stores
     dcc.Store(id="game-state-store", data={"game_id": None, "players": []}),
     dcc.Store(id="global-timer-store", data={"seconds": 0, "is_running": False, "phase": "FIRST_HALF"}),
+    # Stores für Game Setup (müssen global sein, damit sie nicht bei Layout-Wechsel verloren gehen)
+    dcc.Store(id="players-store", data=[]),
+    dcc.Store(id="selected-players-store", data={}),
+    dcc.Store(id="game-id-store", data=None),
+    # Timer-State-Store (muss global sein, damit Timer auch auf anderen Seiten läuft)
+    dcc.Store(id="timer-state-store", data={"seconds": 0, "is_running": False}),
+    # Timer-Interval (muss global sein, damit Timer auch auf anderen Seiten läuft)
+    dcc.Interval(
+        id="timer-interval",
+        interval=1000,  # 1 Sekunde
+        n_intervals=0,
+        disabled=True
+    ),
+    # Update-Interval (muss global sein)
+    dcc.Interval(
+        id="update-interval",
+        interval=2000,  # 2 Sekunden für Event-Updates
+        n_intervals=0
+    ),
+])
+
+# Validation Layout: registriert alle Seiten, damit Callback-Inputs auf allen Routen bekannt sind
+# WICHTIG: Alle Layouts müssen enthalten sein, damit Dash weiß, dass alle IDs existieren können
+app.validation_layout = html.Div([
+    # Haupt-Layout mit Navigation
+    html.Div([
+        dcc.Location(id="url", refresh=False),
+        dbc.NavbarSimple(
+            children=[
+                dbc.NavItem(dbc.NavLink("Spiel erstellen", href="/setup")),
+                dbc.NavItem(dbc.NavLink("Spiel", href="/play")),
+            ],
+            brand="UHC Wygorazzi Wyssachen",
+            brand_href="/",
+            color="primary",
+            dark=True,
+            className="mb-4"
+        ),
+        html.Div(id="page-content"),
+        dcc.Store(id="game-state-store", data={"game_id": None, "players": []}),
+        dcc.Store(id="global-timer-store", data={"seconds": 0, "is_running": False, "phase": "FIRST_HALF"}),
+        dcc.Store(id="players-store", data=[]),
+        dcc.Store(id="selected-players-store", data={}),
+        dcc.Store(id="game-id-store", data=None),
+        # Timer-State-Store (muss global sein, damit Timer auch auf anderen Seiten läuft)
+        dcc.Store(id="timer-state-store", data={"seconds": 0, "is_running": False}),
+        # Timer-Interval (muss global sein, damit Timer auch auf anderen Seiten läuft)
+        dcc.Interval(
+            id="timer-interval",
+            interval=1000,  # 1 Sekunde
+            n_intervals=0,
+            disabled=True
+        ),
+        # Update-Interval (muss global sein)
+        dcc.Interval(
+            id="update-interval",
+            interval=2000,  # 2 Sekunden für Event-Updates
+            n_intervals=0
+        ),
+    ]),
+    # Alle möglichen Seiten einmal rendern, damit deren Komponenten für die Callback-Validierung existieren
+    home_layout(),
+    game_setup_layout(),
+    game_play_layout(),
+    game_summary_layout()
 ])
 
 # Callback für Navigation
@@ -48,12 +115,14 @@ app.layout = html.Div([
 )
 def display_page(pathname):
     """Navigiert zwischen Seiten"""
-    if pathname == "/play":
+    if pathname == "/setup":
+        return game_setup_layout()
+    elif pathname == "/play":
         return game_play_layout()
     elif pathname == "/summary":
         return game_summary_layout()
-    else:  # "/" oder "/setup"
-        return game_setup_layout()
+    else:  # "/" - Startseite
+        return home_layout()
 
 
 # Importiere und registriere Callbacks

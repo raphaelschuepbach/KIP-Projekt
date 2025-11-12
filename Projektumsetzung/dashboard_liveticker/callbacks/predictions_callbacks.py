@@ -13,12 +13,17 @@ def register_predictions_callbacks(app):
     
     @app.callback(
         Output("predictions-container", "children"),
-        [Input("game-select-dropdown", "value"),
+        [Input("url", "pathname"),
+         Input("game-select-dropdown", "value"),
          Input("update-interval", "n_intervals")],
         [State("events-store", "data")]
     )
-    def update_predictions(game_id, n_intervals, events):
-        """Aktualisiert KI-Vorhersagen"""
+    def update_predictions(pathname, game_id, n_intervals, events):
+        """Aktualisiert KI-Vorhersagen - nur auf Liveticker-Seite"""
+        # Nur ausführen, wenn wir auf der Liveticker-Seite sind
+        if pathname != "/liveticker":
+            return html.Div()
+        
         if not game_id:
             return html.Div("Kein Spiel ausgewählt")
         

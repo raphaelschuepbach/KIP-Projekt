@@ -20,6 +20,10 @@ class EventType(str, Enum):
     LINE_MINUS = "line_minus"
 
 
+# Liste aller Event-Typen für Iteration
+EVENT_TYPES = [e.value for e in EventType]
+
+
 def get_event_display_name(event_type) -> str:
     """Gibt Display-Name für Event-Typ zurück"""
     # Unterstützt sowohl EventType-Enum als auch String

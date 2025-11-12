@@ -19,13 +19,13 @@ async def create_event(event: EventCreate, db: Session = Depends(get_db)):
     return await crud.event.create_event(db, event)
 
 
-@router.get("/games/{game_id}/events", response_model=List[EventResponse])
+@router.get("/games/{game_id}", response_model=List[EventResponse])
 async def get_game_events(game_id: int, db: Session = Depends(get_db)):
     """Gibt alle Events eines Spiels zurück"""
     return await crud.event.get_game_events(db, game_id)
 
 
-@router.post("/games/{game_id}/events/undo", response_model=EventResponse)
+@router.post("/games/{game_id}/undo", response_model=EventResponse)
 async def undo_latest_event(game_id: int, db: Session = Depends(get_db)):
     """Macht das letzte Event rückgängig"""
     event = await crud.event.undo_latest_event(db, game_id)

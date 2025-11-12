@@ -35,15 +35,19 @@ class ApiClient:
         """Lädt ein Spiel mit Details"""
         return self._request("GET", f"/api/games/{game_id}")
     
+    def get_player(self, player_id: int) -> Dict:
+        """Lädt einen Spieler"""
+        return self._request("GET", f"/api/players/{player_id}")
+    
     # Events
     def get_game_events(self, game_id: int) -> List[Dict]:
         """Lädt alle Events eines Spiels"""
-        return self._request("GET", f"/api/games/{game_id}/events")
+        return self._request("GET", f"/api/events/games/{game_id}")
     
     # Statistics
     def get_statistics(self, game_id: int) -> Dict:
         """Lädt Statistiken für ein Spiel"""
-        return self._request("GET", f"/api/games/{game_id}/statistics")
+        return self._request("GET", f"/api/events/games/{game_id}/statistics")
 
 
 # Globale Instanz

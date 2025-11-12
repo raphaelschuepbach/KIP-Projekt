@@ -29,7 +29,7 @@ app.add_middleware(
 # Include routers
 app.include_router(players.router, prefix="/api/players", tags=["players"])
 app.include_router(games.router, prefix="/api/games", tags=["games"])
-app.include_router(events.router, prefix="/api", tags=["events"])
+app.include_router(events.router, prefix="/api/events", tags=["events"])
 app.include_router(websocket.router, tags=["websocket"])
 
 
@@ -55,6 +55,7 @@ async def startup_event():
                 {"name": "T.Loosli", "role": PlayerRole.FIELD_PLAYER},
                 {"name": "B.Jordi", "role": PlayerRole.GOALKEEPER},
                 {"name": "C.Loosli", "role": PlayerRole.GOALKEEPER},
+                {"name": "M.Nyffenegger", "role": PlayerRole.FIELD_PLAYER},
             ]
             for pd in players_data:
                 await crud.player.create_player(db, PlayerCreate(name=pd["name"], role=pd["role"]))

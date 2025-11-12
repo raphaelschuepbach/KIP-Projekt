@@ -1,0 +1,27 @@
+/* Custom CSS für Home-Layout */
+#statistics-card:hover,
+#liveticker-card:hover,
+#report-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.2) !important;
+}
+
+/* Logo-Container für Fallback, falls Logo nicht geladen werden kann */
+#logo-container {
+    min-height: 200px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Responsive Design für mobile Geräte */
+@media (max-width: 768px) {
+    .home-container h1 {
+        font-size: 1.8rem !important;
+    }
+    
+    .home-container p {
+        font-size: 1rem !important;
+    }
+}
+
