@@ -37,7 +37,7 @@ class PDFGenerator:
             spaceBefore=12
         )
     
-    def generate_game_report(self, game: Dict, events: List[Dict], statistics: Dict, predictions: Dict = None) -> bytes:
+    def generate_game_report(self, game: Dict, events: List[Dict], statistics: Dict, predictions: Dict = None, narrative_text: str = None) -> bytes:
         """Generiert PDF-Bericht für ein Spiel"""
         buffer = io.BytesIO()
         doc = SimpleDocTemplate(buffer, pagesize=A4)
@@ -68,6 +68,28 @@ class PDFGenerator:
         ]))
         story.append(game_table)
         story.append(Spacer(1, 0.5*cm))
+        
+        # Spielzusammenfassung (narrativer Text)
+        if narrative_text:
+            story.append(Paragraph("Spielzusammenfassung", self.heading_style))
+            # Erstelle einen Style für den narrativen Text
+            narrative_style = ParagraphStyle(
+                'NarrativeText',
+                parent=self.styles['Normal'],
+                fontSize=11,
+                leading=16,
+                alignment=TA_LEFT,
+                spaceAfter=12
+            )
+            # Teile den Text in Absätze auf (bei doppelten Zeilenumbrüchen)
+            paragraphs = narrative_text.split('\n\n')
+            for para in paragraphs:
+                if para.strip():
+                    # Ersetze einzelne Zeilenumbrüche durch Leerzeichen
+                    para = para.replace('\n', ' ').strip()
+                    if para:
+                        story.append(Paragraph(para, narrative_style))
+            story.append(Spacer(1, 0.5*cm))
         
         # Statistiken
         story.append(Paragraph("Statistiken", self.heading_style))

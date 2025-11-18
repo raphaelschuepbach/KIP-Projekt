@@ -28,6 +28,7 @@ class GameResponse(BaseModel):
     status: GameStatusEnum
     created_at: datetime
     finished_at: Optional[datetime] = None
+    narrative_summary: Optional[str] = None
     
     model_config = ConfigDict(from_attributes=True)
 

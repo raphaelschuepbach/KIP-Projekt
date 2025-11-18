@@ -29,23 +29,19 @@ def create_player_button(player_id: int, player_name: str, line_number: int = No
         event_color = get_event_color(event_type)
         count = event_counts.get(event_type, 0)
         
-        # Button-Text ohne Zählung (Zählung wird oberhalb angezeigt)
-        button_text = f"{event_display}"
+        # Button-Text mit Zählung direkt im Button
+        button_text = f"{event_display} ({count})" if count > 0 else event_display
         
         event_buttons.append(
-            html.Div([
-                html.Small(f"{count}", className="d-block text-center mb-1", 
-                          style={"fontSize": "0.9rem", "fontWeight": "bold", "color": event_color}),
-                dbc.Button(
-                    button_text,
-                    id={"type": "player-event-button", "player_id": player_id, "event_type": event_type},
-                    color="outline-primary",
-                    size="sm",
-                    className="w-100",
-                    disabled=disabled,
-                    style={"borderColor": event_color, "color": event_color, "opacity": "0.5" if disabled else "1.0"}
-                )
-            ], className="me-1 mb-2", style={"minWidth": "80px"})
+            dbc.Button(
+                button_text,
+                id={"type": "player-event-button", "player_id": player_id, "event_type": event_type},
+                color="outline-primary",
+                size="sm",
+                className="me-1 mb-2",
+                disabled=disabled,
+                style={"borderColor": event_color, "color": event_color, "opacity": "0.5" if disabled else "1.0", "minWidth": "80px"}
+            )
         )
     
     return dbc.Card([

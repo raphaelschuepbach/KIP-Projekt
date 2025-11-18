@@ -1,6 +1,7 @@
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Body
 from sqlalchemy.orm import Session
 from typing import List, Optional
+from pydantic import BaseModel
 from app.database import get_db
 from app import crud
 from app.schemas.game import GameCreate, GameResponse, GameSetup, GameDetail, GamePlayerInfo
@@ -98,3 +99,20 @@ async def delete_all_games(db: Session = Depends(get_db)):
     """Löscht alle Spiele aus der Datenbank"""
     count = await crud.game.delete_all_games(db)
     return {"message": f"{count} Spiele gelöscht", "deleted_count": count}
+
+
+class NarrativeSummaryRequest(BaseModel):
+    narrative_summary: str
+
+
+@router.put("/{game_id}/narrative-summary", response_model=GameResponse)
+async def save_narrative_summary(
+    game_id: int,
+    request: NarrativeSummaryRequest,
+    db: Session = Depends(get_db)
+):
+    """Speichert die narrative Zusammenfassung für ein Spiel"""
+    game = await crud.game.save_narrative_summary(db, game_id, request.narrative_summary)
+    if not game:
+        raise HTTPException(status_code=404, detail="Spiel nicht gefunden")
+    return game

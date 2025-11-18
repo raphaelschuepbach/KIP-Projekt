@@ -8,15 +8,19 @@ from dash import html, dcc
 
 def game_play_layout():
     """Layout für Spiel-Datenerfassung"""
+    # Die Komponenten offline-indicator, game-selection-dropdown, score-display-container,
+    # timer-container, line-buttons-container und player-buttons-container sind jetzt
+    # im globalen Layout und werden durch einen Callback angezeigt/versteckt
     return dbc.Container([
         dbc.Row([
             dbc.Col([
                 html.Div([
                     html.H2("Spiel-Datenerfassung", className="mb-4"),
+                    # offline-indicator ist im globalen Layout
                     html.Div(id="offline-indicator", className="mb-2")
                 ], className="d-flex justify-content-between align-items-center"),
                 
-                # Spiel-Auswahl Dropdown
+                # Spiel-Auswahl Dropdown (ist im globalen Layout)
                 dbc.Row([
                     dbc.Col([
                         dbc.Label("Spiel auswählen", className="mb-2"),
@@ -28,13 +32,13 @@ def game_play_layout():
                     ], width=12)
                 ]),
                 
-                # Score-Anzeige (Wygorazzi - Tore - Gegner)
+                # Score-Anzeige (ist im globalen Layout)
                 html.Div(id="score-display-container", className="mb-4"),
                 
-                # Timer-Anzeige (nur wenn Spiel gestartet wurde)
+                # Timer-Anzeige (ist im globalen Layout)
                 html.Div(id="timer-container", className="mb-4"),
                 
-                # Spiel starten/beenden Buttons
+                # Spiel starten/beenden Buttons (sind im globalen Layout)
                 dbc.Row([
                     dbc.Col([
                         dbc.Button(
@@ -60,7 +64,7 @@ def game_play_layout():
                 
                 html.Hr(),
                 
-                # Gegner-Tor-Button und Rückgängig-Button
+                # Gegner-Tor-Button und Rückgängig-Button (sind im globalen Layout)
                 dbc.Row([
                     dbc.Col([
                         dbc.Button(
@@ -86,24 +90,21 @@ def game_play_layout():
                 
                 html.Hr(),
                 
-                # Linien-Buttons (Plus/Minus für jede Linie)
+                # Linien-Buttons (ist im globalen Layout)
                 html.H4("Linien-Statistik", className="mb-3"),
                 html.Div(id="line-buttons-container", className="mb-4"),
                 
                 html.Hr(),
                 
                 html.H4("Spieler", className="mb-3"),
+                # player-buttons-container ist im globalen Layout
                 html.Div(id="player-buttons-container"),
             ], width=12)
         ]),
         
-        # Hidden stores (timer-state-store und timer-interval sind jetzt global in app.py)
-        dcc.Store(id="events-store", data=[]),
-        dcc.Store(id="event-created-trigger", data=0),
-        dcc.Store(id="undo-trigger", data=0),
-        dcc.Store(id="event-type-selected", data=None),
+        # Hidden stores (events-store, event-created-trigger, undo-trigger, event-type-selected, timer-state-store und timer-interval sind jetzt global in app.py)
         
-        # Event-Dialog Modal
+        # Event-Dialog Modal (ist im globalen Layout)
         dbc.Modal(
             [
                 dbc.ModalHeader("Event auswählen"),

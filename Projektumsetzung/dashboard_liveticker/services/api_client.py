@@ -48,6 +48,11 @@ class ApiClient:
     def get_statistics(self, game_id: int) -> Dict:
         """Lädt Statistiken für ein Spiel"""
         return self._request("GET", f"/api/events/games/{game_id}/statistics")
+    
+    # Narrative Summary
+    def save_narrative_summary(self, game_id: int, narrative_summary: str) -> Dict:
+        """Speichert die narrative Zusammenfassung für ein Spiel"""
+        return self._request("PUT", f"/api/games/{game_id}/narrative-summary", json={"narrative_summary": narrative_summary})
 
 
 # Globale Instanz

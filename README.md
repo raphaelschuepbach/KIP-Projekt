@@ -1,176 +1,308 @@
 # Unihockey Statistik-System
 
-Vollständiges Unihockey-Statistik-System mit zwei Dashboards und FastAPI-Backend.
+Vollständiges Unihockey-Statistik-System mit zwei Dashboards, FastAPI-Backend und Machine-Learning-Vorhersagen.
 
-## Projekt-Übersicht
+## 📋 Projekt-Übersicht
 
-Dieses Projekt besteht aus drei Hauptkomponenten:
+Dieses Projekt ist ein umfassendes Statistik- und Analyse-System für Unihockey-Spiele. Es besteht aus drei Hauptkomponenten:
 
 1. **Backend (FastAPI)** - REST-API und WebSocket für Datenverwaltung
 2. **Dashboard 1: Spiel-Interface** - Datenerfassung während des Spiels
-3. **Dashboard 2: Liveticker** - Live-Anzeige, Statistiken, KI-Vorhersagen
+3. **Dashboard 2: Liveticker** - Live-Anzeige, Statistiken, KI-Vorhersagen und Spielberichte
 
-## Projektstruktur
+### Hauptfunktionen
+
+- ✅ **Spiel-Datenerfassung**: Vollständige Erfassung aller Spiel-Events (Tore, Assists, Strafen, etc.)
+- ✅ **Live-Updates**: WebSocket-basierte Echtzeit-Updates zwischen Dashboards
+- ✅ **Statistiken**: Automatische Berechnung von Spieler- und Team-Statistiken
+- ✅ **KI-Vorhersagen**: Machine-Learning-Modelle für Siegwahrscheinlichkeit, nächste Events und Linien-Performance
+- ✅ **Spielberichte**: Automatische Generierung von Spielzusammenfassungen (mit optionaler ChatGPT-Integration)
+- ✅ **PDF-Export**: Download von Spielberichten als PDF
+
+## 🚀 Schnellstart
+
+### Voraussetzungen
+
+- Python 3.8 oder höher
+- Windows 10/11 (für PowerShell-Skripte)
+- Internet-Verbindung (für ChatGPT-Integration, optional)
+
+### Installation
+
+1. **Repository klonen oder entpacken**
+
+2. **Virtuelle Umgebung aktivieren**
+
+   Das Projekt verwendet bereits eine virtuelle Umgebung im `Projektumsetzung/venv` Ordner.
+
+   ```powershell
+   cd Projektumsetzung
+   .\venv\Scripts\Activate.ps1
+   ```
+
+3. **Abhängigkeiten installieren** (falls noch nicht installiert)
+
+   ```powershell
+   pip install -r requirements.txt
+   ```
+   
+   **Hinweis**: Falls es Probleme mit der Installation gibt (besonders bei numpy/pandas), verwenden Sie stattdessen:
+   ```powershell
+   pip install -r requirements_windows.txt
+   ```
+
+### Starten des gesamten Projekts
+
+**Ein Befehl startet alles:**
+
+```powershell
+cd Projektumsetzung
+python start.py
+```
+
+Dies startet automatisch:
+- Backend auf `http://localhost:8000`
+- Spiel-Interface-Dashboard auf `http://localhost:8501`
+- Liveticker-Dashboard auf `http://localhost:8502`
+
+**Alternative: Manuelles Starten**
+
+Falls Sie die Komponenten einzeln starten möchten:
+
+```powershell
+# Terminal 1: Backend
+cd backend
+..\venv\Scripts\Activate.ps1
+python -m uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+
+# Terminal 2: Spiel-Interface
+cd dashboard_game_interface
+..\venv\Scripts\Activate.ps1
+python app.py
+
+# Terminal 3: Liveticker
+cd dashboard_liveticker
+..\venv\Scripts\Activate.ps1
+python app.py
+```
+
+## 📁 Projektstruktur
 
 ```
 KIP-Projekt/
-├── backend/                          # FastAPI Backend
-│   ├── app/
-│   │   ├── main.py                   # FastAPI-App
-│   │   ├── models/                   # SQLAlchemy-Models
-│   │   ├── schemas/                  # Pydantic-Schemas
-│   │   ├── crud/                     # CRUD-Operationen
-│   │   ├── api/routes/               # API-Routes
-│   │   └── websocket/                # WebSocket-Manager
-│   ├── requirements.txt
-│   ├── init_players.py              # Spieler-Initialisierung
-│   └── README.md
+├── Projektumsetzung/              # Haupt-Implementierung
+│   ├── backend/                   # FastAPI Backend
+│   │   ├── app/
+│   │   │   ├── main.py            # FastAPI-App
+│   │   │   ├── models/            # SQLAlchemy-Models
+│   │   │   ├── schemas/           # Pydantic-Schemas
+│   │   │   ├── crud/              # CRUD-Operationen
+│   │   │   ├── api/routes/        # API-Routes
+│   │   │   └── websocket/         # WebSocket-Manager
+│   │   ├── unihockey.db           # SQLite-Datenbank
+│   │   └── start_backend.ps1     # Backend-Start-Skript
+│   │
+│   ├── dashboard_game_interface/  # Spiel-Interface-Dashboard
+│   │   ├── app.py                 # Haupt-Dash-App
+│   │   ├── layout/                 # Layout-Komponenten
+│   │   ├── callbacks/             # Dash-Callbacks
+│   │   ├── services/              # Services (API, WebSocket, etc.)
+│   │   └── start_dashboard.ps1   # Dashboard-Start-Skript
+│   │
+│   ├── dashboard_liveticker/      # Liveticker-Dashboard
+│   │   ├── app.py                 # Haupt-Dash-App
+│   │   ├── layout/                # Layout-Komponenten
+│   │   ├── callbacks/             # Dash-Callbacks
+│   │   ├── services/              # Services (API, ChatGPT, PDF)
+│   │   ├── ml/                    # Machine-Learning-Module
+│   │   │   ├── prediction_model.py    # Haupt-ML-Modell
+│   │   │   ├── feature_engineering.py # Feature-Extraktion
+│   │   │   └── MODELL_ANALYSE.md      # Modell-Dokumentation
+│   │   └── start_dashboard.ps1   # Dashboard-Start-Skript
+│   │
+│   ├── venv/                      # Virtuelle Python-Umgebung
+│   ├── requirements.txt           # Python-Abhängigkeiten
+│   ├── start.py                   # 🚀 EIN-BEFEHL-START-SKRIPT
+│   └── TECHNISCHE_DOKUMENTATION.md # 📚 Detaillierte technische Dokumentation
 │
-├── dashboard_game_interface/         # Spiel-Interface-Dashboard
-│   ├── app.py                        # Haupt-Dash-App
-│   ├── layout/                       # Layout-Komponenten
-│   ├── callbacks/                   # Dash-Callbacks
-│   ├── services/                    # Services
-│   ├── utils/                       # Utilities
-│   ├── requirements.txt
-│   └── README.md
-│
-├── dashboard_liveticker/             # Liveticker-Dashboard
-│   ├── app.py                        # Haupt-Dash-App
-│   ├── layout/                       # Layout-Komponenten
-│   ├── callbacks/                   # Dash-Callbacks
-│   ├── services/                    # Services
-│   ├── utils/                       # Utilities
-│   ├── ml/                          # ML-Module (geplant)
-│   ├── requirements.txt
-│   └── README.md
-│
-└── Unihockey_Dashboard_Blueprint.md  # Vollständiger Blueprint
+├── Blueprint_alt/                 # Alte Blueprint-Versionen
+├── Blueprint_neu/                 # Neue Blueprint-Versionen
+├── Chats/                         # Chat-Historie
+└── README.md                      # Diese Datei
 ```
 
-## Quick Start
+## 🎮 Verwendung
 
-### 1. Backend starten
+### 1. Spiel erstellen
 
-```bash
-cd backend
-python -m venv venv
-source venv/bin/activate  # Linux/Mac
-# oder
-venv\Scripts\activate  # Windows
+1. Öffnen Sie das **Spiel-Interface-Dashboard** (`http://localhost:8501`)
+2. Klicken Sie auf "Spiel erstellen"
+3. Wählen Sie:
+   - Gegner-Name
+   - Spiel-Datum
+   - Spieler für Linie 1, 2, 3
+   - Torhüter
+4. Klicken Sie auf "Spiel starten"
 
-pip install -r requirements.txt
-python init_players.py  # Initialisiert Spieler
-uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
-```
+### 2. Events während des Spiels erfassen
 
-Backend läuft auf: `http://localhost:8000`
+Im **Spiel-Interface-Dashboard**:
 
-### 2. Spiel-Interface-Dashboard starten
+- **Timer**: Start/Stop/Pause für die Spielzeit
+- **Tore**: Klicken Sie auf Spieler-Buttons für Tore
+- **Assists**: Klicken Sie auf "Assist" nach einem Tor
+- **Strafen**: Klicken Sie auf "Strafe" für einen Spieler
+- **Plus/Minus**: Automatisch bei Toren
+- **Rückgängig**: Letztes Event löschen
 
-```bash
-cd dashboard_game_interface
-python -m venv venv
-source venv/bin/activate  # Linux/Mac
-# oder
-venv\Scripts\activate  # Windows
+### 3. Live-Ansicht und Statistiken
 
-pip install -r requirements.txt
-python app.py
-```
+Im **Liveticker-Dashboard** (`http://localhost:8502`):
 
-Dashboard läuft auf: `http://localhost:8501`
+- **Liveticker**: Live-Event-Timeline
+- **Statistiken**: Detaillierte Spieler- und Team-Statistiken
+- **KI-Vorhersagen**: Siegwahrscheinlichkeit, nächste Events, Linien-Performance
+- **Spielbericht**: Automatisch generierte Zusammenfassung nach Spielende
 
-### 3. Liveticker-Dashboard starten
+### 4. Spiel beenden
 
-```bash
-cd dashboard_liveticker
-python -m venv venv
-source venv/bin/activate  # Linux/Mac
-# oder
-venv\Scripts\activate  # Windows
+Im **Spiel-Interface-Dashboard**:
 
-pip install -r requirements.txt
-python app.py
-```
+1. Klicken Sie auf "Spiel beenden"
+2. Die Zusammenfassung wird automatisch generiert und gespeichert
+3. Im **Liveticker-Dashboard** können Sie den Spielbericht ansehen und als PDF herunterladen
 
-Dashboard läuft auf: `http://localhost:8502`
+## 🤖 Machine Learning
 
-## Features
+Das System verwendet drei ML-Modelle:
 
-### Backend
-- ✅ REST-API für Players, Games, Events
-- ✅ WebSocket für Live-Updates
-- ✅ Statistik-Berechnung
-- ✅ Event-Undo-Funktion
+1. **Hauptmodell (Siegwahrscheinlichkeit)**: Vorhersage der Siegwahrscheinlichkeit basierend auf aktuellen Spiel-Daten
+2. **Event-Modell**: Vorhersage des nächsten Events (Tor, Strafe) und welcher Spieler
+3. **Linien-Performance-Modell**: Vorhersage der Plus/Minus-Performance pro Linie am Spielanfang
 
-### Spiel-Interface-Dashboard
-- ✅ Spiel-Setup mit Spieler-Auswahl
-- ✅ Timer mit automatischen Phasenwechseln
-- ✅ Event-Erfassung (Basis)
-- ✅ Rückgängig-Funktion
-- ⏳ Offline-Modus (geplant)
-- ⏳ WebSocket-Integration (geplant)
+**Wichtig**: Vorhersagen werden erst ab dem **3. beendeten Spiel** angezeigt.
 
-### Liveticker-Dashboard
-- ✅ Live-Event-Timeline
-- ✅ Auto-Update alle 2 Sekunden
-- ✅ Basis-Statistiken
-- ⏳ Vollständige Statistik-Grafiken (teilweise)
-- ⏳ KI-Vorhersagen (geplant)
-- ⏳ PDF-Generator (geplant)
-- ⏳ WebSocket-Integration (geplant)
+Siehe `Projektumsetzung/TECHNISCHE_DOKUMENTATION.md` für detaillierte Informationen.
 
-## API-Dokumentation
+## 📊 API-Dokumentation
 
 Nach dem Starten des Backends:
-- Swagger UI: `http://localhost:8000/docs`
-- ReDoc: `http://localhost:8000/redoc`
 
-## Konfiguration
+- **Swagger UI**: `http://localhost:8000/docs`
+- **ReDoc**: `http://localhost:8000/redoc`
+- **Health Check**: `http://localhost:8000/health`
 
-### Backend
-Kopiere `.env.example` zu `.env` und passe an:
-```env
-DATABASE_URL=sqlite:///./unihockey_stats.db  # oder PostgreSQL
-HOST=0.0.0.0
-PORT=8000
-```
+## ⚙️ Konfiguration
 
-### Dashboard Game Interface
+### ChatGPT-Integration (optional)
+
+Für variierende Spielzusammenfassungen:
+
+1. Erstellen Sie eine `.env` Datei im `dashboard_liveticker` Ordner:
+   ```env
+   OPENAI_API_KEY=ihr-api-key-hier
+   OPENAI_MODEL=gpt-3.5-turbo
+   ```
+
+2. Ohne API-Key wird eine Standard-Zusammenfassung generiert.
+
+### Backend-Konfiguration
+
+Standardmäßig verwendet das Backend SQLite (`unihockey.db`). Für PostgreSQL:
+
+1. Erstellen Sie eine `.env` Datei im `backend` Ordner:
+   ```env
+   DATABASE_URL=postgresql://user:password@localhost/unihockey
+   ```
+
+### Dashboard-Konfiguration
+
+Die Dashboards konfigurieren sich automatisch. Bei Bedarf können Sie `.env` Dateien erstellen:
+
+**dashboard_game_interface/.env**:
 ```env
 BACKEND_URL=http://localhost:8000
 WS_URL=ws://localhost:8000
-LOCAL_DB_PATH=./local_game_interface.db
-SYNC_INTERVAL=5
 ```
 
-### Dashboard Liveticker
+**dashboard_liveticker/.env**:
 ```env
 BACKEND_URL=http://localhost:8000
 WS_URL=ws://localhost:8000
-UPDATE_INTERVAL=2
-ML_MODEL_PATH=./ml/model.pkl
+ML_MODEL_PATH=./ml/ml/model.pkl
 ```
 
-## Nächste Schritte
+## 🔧 Wartung und Verwaltung
 
-Die folgenden Features sind geplant:
+### ML-Modelle zurücksetzen
 
-- [ ] Offline-Modus für Spiel-Interface
-- [ ] WebSocket-Integration für beide Dashboards
-- [ ] Vollständige Statistik-Grafiken
-- [ ] KI-Vorhersagen mit scikit-learn
-- [ ] PDF-Generator für Spielberichte
-- [ ] UI-Polishing und Error-Handling
+```powershell
+cd Projektumsetzung\dashboard_liveticker\ml
+python reset_all.py
+```
 
-## Dokumentation
+Dies löscht alle Spiele und Modell-Dateien und startet von vorne.
 
-- [Backend README](backend/README.md)
-- [Dashboard Game Interface README](dashboard_game_interface/README.md)
-- [Dashboard Liveticker README](dashboard_liveticker/README.md)
-- [Vollständiger Blueprint](Unihockey_Dashboard_Blueprint.md)
+### ML-Modelle neu trainieren
 
-## Entwickelt für
+```powershell
+cd Projektumsetzung\dashboard_liveticker\ml
+python reset_and_retrain.py
+```
 
-KIP-Projekt - Unihockey Statistik-System
+Dies trainiert die Modelle neu mit allen vorhandenen Spielen.
+
+### Spieler hinzufügen
+
+```powershell
+cd Projektumsetzung\backend
+python add_player.py "Spieler Name" FIELD_PLAYER
+# oder
+python add_player.py "Torhüter Name" GOALKEEPER
+```
+
+## 📚 Dokumentation
+
+- **[Technische Dokumentation](Projektumsetzung/TECHNISCHE_DOKUMENTATION.md)**: Detaillierte Beschreibung aller Komponenten
+- **[Backend README](Projektumsetzung/backend/README.md)**: Backend-spezifische Dokumentation
+- **[Spiel-Interface README](Projektumsetzung/dashboard_game_interface/README.md)**: Dashboard-Dokumentation
+- **[Liveticker README](Projektumsetzung/dashboard_liveticker/README.md)**: Liveticker-Dokumentation
+- **[ML-Modell Analyse](Projektumsetzung/dashboard_liveticker/ml/MODELL_ANALYSE.md)**: Detaillierte Modell-Dokumentation
+
+## 🐛 Fehlerbehebung
+
+### Backend startet nicht
+
+- Prüfen Sie, ob Port 8000 frei ist
+- Aktivieren Sie die virtuelle Umgebung: `.\venv\Scripts\Activate.ps1`
+- Installieren Sie Abhängigkeiten: `pip install -r requirements.txt`
+
+### Dashboards starten nicht
+
+- Prüfen Sie, ob das Backend läuft (`http://localhost:8000/health`)
+- Prüfen Sie, ob Ports 8501 und 8502 frei sind
+- Aktivieren Sie die virtuelle Umgebung
+
+### ML-Vorhersagen werden nicht angezeigt
+
+- Mindestens 3 beendete Spiele erforderlich
+- Prüfen Sie die Konsole auf Fehler
+- Trainieren Sie die Modelle manuell: `python reset_and_retrain.py`
+
+### ChatGPT-Zusammenfassungen funktionieren nicht
+
+- Prüfen Sie, ob `OPENAI_API_KEY` in `.env` gesetzt ist
+- Prüfen Sie Ihr OpenAI-Konto auf verfügbares Guthaben
+- Ohne API-Key wird eine Standard-Zusammenfassung verwendet
+
+## 📝 Lizenz
+
+Dieses Projekt wurde für das KIP-Projekt entwickelt.
+
+## 👨‍💻 Entwickelt für
+
+**UHC Wygorazzi Wyssachen** - Unihockey Statistik-System
+
+---
+
+**Viel Erfolg mit dem System! 🏒**

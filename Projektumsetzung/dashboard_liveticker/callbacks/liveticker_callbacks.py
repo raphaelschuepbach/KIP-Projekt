@@ -7,7 +7,7 @@ from services.api_client import api_client
 from utils.event_types import get_event_display_name, get_event_color
 
 
-def create_timeline_event(event, player_names, all_events, is_own_team, score_after, game_time):
+def create_timeline_event(event, player_names, is_own_team, score_after, game_time, assist_player_name=None):
     """Erstellt Event für vertikale Timeline - nur Tore anzeigen, Assists in Klammern beim Torschützen"""
     event_type = event.get("event_type", "")
     player_id = event.get("player_id")
@@ -39,27 +39,16 @@ def create_timeline_event(event, player_names, all_events, is_own_team, score_af
     if event_type not in ["goal", "penalty"]:
         return None
     
-    # Für Tore: Suche nach zugehörigem Assist
+    # Für Tore: Hole Torschützen-Namen
     goal_player_name = None
-    assist_player_name = None
-    
-    if is_own_team and event_type == "goal":
-        # Hole Torschützen-Namen
-        if player_id:
-            goal_player_name = player_names.get(player_id, f"{player_id}.")
-        
-        # Suche nach zugehörigem Assist mit gleichem game_time (±20 Sekunden)
-        for related_event in all_events:
-            if related_event.get("is_deleted", False):
-                continue
-            if related_event.get("event_type") == "assist":
-                assist_time = related_event.get("game_time", 0)
-                # Assist muss innerhalb von ±20 Sekunden sein
-                if abs(assist_time - game_time) <= 20:
-                    assist_player_id = related_event.get("player_id")
-                    if assist_player_id:
-                        assist_player_name = player_names.get(assist_player_id, f"{assist_player_id}.")
-                        break
+    penalty_player_name = None
+    if is_own_team:
+        if event_type == "goal":
+            if player_id:
+                goal_player_name = player_names.get(player_id, f"{player_id}.")
+        elif event_type == "penalty":
+            if player_id:
+                penalty_player_name = player_names.get(player_id, f"{player_id}.")
     
     # Event-Content
     event_content = [
@@ -69,12 +58,17 @@ def create_timeline_event(event, player_names, all_events, is_own_team, score_af
         ], style={"marginBottom": "4px"}),
     ]
     
-    # Spieler-Name: Torschütze (Assistgeber klein in Klammern)
-    if is_own_team and goal_player_name:
-        player_name_parts = [html.Strong(goal_player_name, style={"color": "#ffffff", "fontSize": "0.95rem"})]
-        if assist_player_name:
-            player_name_parts.append(html.Span(f" ({assist_player_name})", style={"color": "#cccccc", "fontSize": "0.75rem"}))
-        event_content.append(html.Div(player_name_parts, style={"marginTop": "4px"}))
+    # Spieler-Name: Torschütze (Assistgeber klein in Klammern) oder Strafe-Spieler
+    if is_own_team:
+        if goal_player_name:
+            player_name_parts = [html.Strong(goal_player_name, style={"color": "#ffffff", "fontSize": "0.95rem"})]
+            if assist_player_name:
+                player_name_parts.append(html.Span(f" ({assist_player_name})", style={"color": "#cccccc", "fontSize": "0.75rem"}))
+            event_content.append(html.Div(player_name_parts, style={"marginTop": "4px"}))
+        elif penalty_player_name:
+            event_content.append(html.Div([
+                html.Strong(penalty_player_name, style={"color": "#ffffff", "fontSize": "0.95rem"})
+            ], style={"marginTop": "4px"}))
     
     # Event-Block mit Card
     event_block = dbc.Card([
@@ -119,6 +113,25 @@ def create_timeline_event(event, player_names, all_events, is_own_team, score_af
 def register_liveticker_callbacks(app):
     """Registriert Liveticker-Callbacks"""
     
+    # Callback zum Anzeigen/Verstecken der Liveticker-Komponenten
+    @app.callback(
+        [Output("live-game-status", "style", allow_duplicate=True),
+         Output("timer-score-container", "style", allow_duplicate=True),
+         Output("liveticker-timeline", "style", allow_duplicate=True),
+         Output("predictions-container", "style", allow_duplicate=True)],
+        [Input("url", "pathname")],
+        prevent_initial_call='initial_duplicate'
+    )
+    def toggle_liveticker_components(pathname):
+        """Zeigt/versteckt Liveticker-Komponenten basierend auf der aktuellen Seite"""
+        if pathname == "/liveticker":
+            return ({"display": "block"}, 
+                   {"display": "block"}, 
+                   {"display": "block", "position": "relative", "minHeight": "600px", "padding": "20px 0"},
+                   {"display": "block"})
+        else:
+            return {"display": "none"}, {"display": "none"}, {"display": "none"}, {"display": "none"}
+    
     @app.callback(
         [Output("live-game-status", "children", allow_duplicate=True),
          Output("liveticker-game-id-store", "data", allow_duplicate=True)],
@@ -136,9 +149,9 @@ def register_liveticker_callbacks(app):
             running_games = api_client.get_games(status="running")
             
             if not running_games:
-                return html.Div([
-                    html.H3("Aktuell kein Spiel", className="text-center text-muted mb-4")
-                ]), None
+                # Kein Spiel läuft - setze game_id auf None, aber zeige keine Meldung hier
+                # Die Meldung wird zentral in update_timer_and_score angezeigt
+                return html.Div(), None
             
             # Es sollte nur ein Spiel gleichzeitig laufen
             game = running_games[0]
@@ -166,10 +179,12 @@ def register_liveticker_callbacks(app):
         if pathname != "/liveticker":
             return no_update
         
-        # Wenn kein Spiel läuft, zeige "Aktuell kein Spiel"
+        # Wenn kein Spiel läuft, zeige zentrale "Aktuell kein Spiel" Meldung
         if not game_id:
             return html.Div([
-                html.H3("Aktuell kein Spiel", className="text-center text-muted mb-4")
+                html.H3("Aktuell kein Spiel", className="text-center text-muted mb-4"),
+                html.P("Es läuft derzeit kein Spiel. Bitte warten Sie, bis ein Spiel gestartet wird.", 
+                       className="text-center text-muted")
             ])
         
         try:
@@ -198,20 +213,6 @@ def register_liveticker_callbacks(app):
             
             score_data = {"own": own_score, "opponent": opponent_score}
             
-            # Timer-Format
-            seconds = timer_data.get("seconds", 0)
-            minutes = seconds // 60
-            secs = seconds % 60
-            timer_str = f"{minutes:02d}:{secs:02d}"
-            phase = timer_data.get("phase", "FIRST_HALF")
-            
-            phase_names = {
-                "FIRST_HALF": "1. Drittel",
-                "SECOND_HALF": "2. Drittel",
-                "THIRD_HALF": "3. Drittel"
-            }
-            phase_display = phase_names.get(phase, phase)
-            
             # Hole Gegner-Name
             opponent_name = game.get("opponent_name", "Unbekannt")
             
@@ -222,11 +223,7 @@ def register_liveticker_callbacks(app):
                     ], width=4),
                     dbc.Col([
                         html.H2(f"{score_data['own']} - {score_data['opponent']}", className="text-center mb-2", style={"fontSize": "3rem", "fontWeight": "bold"}),
-                        html.P("Spielstand", className="text-center text-muted mb-2"),
-                        html.Div([
-                            html.H4(timer_str, className="text-center mb-1", style={"fontSize": "1.8rem", "fontWeight": "bold"}),
-                            html.P(phase_display, className="text-center text-muted mb-0")
-                        ])
+                        html.P("Spielstand", className="text-center text-muted mb-2")
                     ], width=4),
                     dbc.Col([
                         html.H4(opponent_name, className="text-center mb-2", style={"fontSize": "1.5rem", "fontWeight": "bold"})
@@ -252,11 +249,9 @@ def register_liveticker_callbacks(app):
         if pathname != "/liveticker":
             return no_update
         
-        # Wenn kein Spiel läuft, zeige "Aktuell kein Spiel"
+        # Wenn kein Spiel läuft, zeige nichts (Meldung wird zentral in update_timer_and_score angezeigt)
         if not game_id:
-            return html.Div([
-                html.H3("Aktuell kein Spiel", className="text-center text-muted mb-4")
-            ])
+            return html.Div()
         
         try:
             # Hole Spiel-Daten
@@ -287,6 +282,9 @@ def register_liveticker_callbacks(app):
             # Drittel-Markierungen
             current_phase = "FIRST_HALF"
             phases_added = set()
+            
+            # Track bereits verwendete Assists (damit jeder Assist nur einmal verwendet wird)
+            used_assists = set()  # Set von (assist_time, assist_player_id) Tupeln
             
             for event in events_sorted:
                 if event.get("is_deleted", False):
@@ -326,8 +324,46 @@ def register_liveticker_callbacks(app):
                 if event_type not in ["goal", "penalty"]:
                     continue
                 
+                # Für Tore: Suche nach zugehörigem Assist
+                assist_player_name = None
+                if is_own_team and event_type == "goal":
+                    # Suche nach zugehörigem Assist
+                    # Assist muss innerhalb von ±20 Sekunden sein (vor oder nach dem Tor)
+                    # Verwende den nächsten Assist, der noch nicht verwendet wurde
+                    best_assist = None
+                    best_assist_time_diff = 21  # Maximal 20 Sekunden Differenz
+                    
+                    for related_event in events_sorted:
+                        if related_event.get("is_deleted", False):
+                            continue
+                        if related_event.get("event_type") == "assist":
+                            assist_time = related_event.get("game_time", 0)
+                            assist_player_id = related_event.get("player_id")
+                            
+                            # Prüfe ob dieser Assist bereits verwendet wurde
+                            assist_key = (assist_time, assist_player_id)
+                            if assist_key in used_assists:
+                                continue  # Assist wurde bereits verwendet
+                            
+                            # Assist muss innerhalb von ±20 Sekunden sein (vor oder nach dem Tor)
+                            time_diff = abs(assist_time - game_time)
+                            if time_diff <= 20:
+                                # Verwende den Assist, der am nächsten zum Tor ist (kleinste Differenz)
+                                if time_diff < best_assist_time_diff:
+                                    best_assist_time_diff = time_diff
+                                    best_assist = related_event
+                    
+                    # Wenn ein passender Assist gefunden wurde
+                    if best_assist:
+                        assist_player_id = best_assist.get("player_id")
+                        assist_time = best_assist.get("game_time", 0)
+                        if assist_player_id:
+                            assist_player_name = player_names.get(assist_player_id, f"{assist_player_id}.")
+                            # Markiere Assist als verwendet
+                            used_assists.add((assist_time, assist_player_id))
+                
                 # Erstelle Timeline-Event
-                timeline_event = create_timeline_event(event, player_names, events_sorted, is_own_team, score_after, game_time)
+                timeline_event = create_timeline_event(event, player_names, is_own_team, score_after, game_time, assist_player_name)
                 # Nur wenn das Event nicht None ist (z.B. Assist wird nur mit Tor angezeigt)
                 if timeline_event is not None:
                     # Versetzt anzeigen: Links und rechts nicht auf gleicher Höhe

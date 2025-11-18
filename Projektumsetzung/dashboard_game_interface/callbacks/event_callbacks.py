@@ -15,7 +15,7 @@ def register_event_callbacks(app):
         Output("events-store", "data"),
         [Input("url", "pathname"),
          Input("event-created-trigger", "data"),
-         Input("undo-trigger", "n_clicks"),
+         Input("undo-trigger", "data"),
          Input("update-interval", "n_intervals")],
         [State("game-state-store", "data")]
     )
@@ -42,11 +42,18 @@ def register_event_callbacks(app):
         [State({"type": "player-event-button", "player_id": ALL, "event_type": ALL}, "id"),
          State({"type": "line-event-button", "line_number": ALL, "event_type": ALL}, "id"),
          State("timer-state-store", "data"),
-         State("game-state-store", "data")],
+         State("game-state-store", "data"),
+         State("url", "pathname")],
         prevent_initial_call=True
     )
-    def handle_event_button_click(player_button_clicks, line_button_clicks, player_button_ids, line_button_ids, timer_state, game_state):
+    def handle_event_button_click(player_button_clicks, line_button_clicks, player_button_ids, line_button_ids, timer_state, game_state, pathname):
         """Behandelt Event-Button-Clicks direkt"""
+        from dash import no_update
+        
+        # Prüfe zuerst ob wir auf der Play-Seite sind
+        if pathname != "/play":
+            return no_update
+        
         ctx = callback_context
         if not ctx.triggered:
             return 0
@@ -257,44 +264,82 @@ def register_event_callbacks(app):
     
     
     @app.callback(
-        [Output("undo-trigger", "n_clicks"),
-         Output("undo-button", "disabled")],
+        [Output("undo-trigger", "data", allow_duplicate=True),
+         Output("undo-button", "disabled", allow_duplicate=True),
+         Output("events-store", "data", allow_duplicate=True)],
         [Input("undo-button", "n_clicks"),
-         Input("events-store", "data")],
+         Input("url", "pathname"),
+         Input("events-store", "data")],  # Events als Input hinzufügen, um disabled-Status zu aktualisieren
         [State("game-state-store", "data"),
-         State("url", "pathname"),
-         State("undo-trigger", "n_clicks")]
+         State("undo-trigger", "data")],
+        prevent_initial_call=True
     )
-    def undo_event(n_clicks, events, game_state, pathname, current_undo_clicks):
+    def undo_event(n_clicks, pathname, current_events, game_state, current_undo_trigger):
         """Macht letztes Event rückgängig"""
-        ctx = callback_context
+        from dash import no_update
         
+        # Prüfe zuerst ob wir auf der Play-Seite sind - wenn nicht, keine Updates
+        # WICHTIG: Diese Prüfung muss ZUERST kommen
         if pathname != "/play":
-            return 0, True
+            return no_update, no_update, no_update
         
-        # Prüfe ob Events vorhanden sind
-        events = events or []
-        has_events = any(not event.get("is_deleted", False) for event in events)
-        
-        # Prüfe ob der Callback durch den Button-Click getriggert wurde
-        trigger_id = ctx.triggered[0]["prop_id"] if ctx.triggered else ""
-        is_button_click = "undo-button" in trigger_id and n_clicks and n_clicks > 0
-        
-        # Wenn der Callback durch events-store getriggert wurde, nur den disabled-Status aktualisieren
-        if not is_button_click:
-            return current_undo_clicks or 0, not has_events
-        
-        # Nur wenn der Button wirklich geklickt wurde, führe Undo aus
-        if not game_state:
-            return current_undo_clicks or 0, not has_events
-        
-        game_id = game_state.get("game_id")
-        if game_id:
+        try:
+            ctx = callback_context
+            
+            # Prüfe ob Events vorhanden sind (für disabled-Status)
+            events = current_events or []
+            has_events = any(not event.get("is_deleted", False) for event in events)
+            
+            # Prüfe ob der Callback durch den Button-Click getriggert wurde
+            if not ctx.triggered:
+                # Nur disabled-Status aktualisieren
+                return no_update, not has_events, no_update
+            
+            trigger_id = ctx.triggered[0]["prop_id"] if ctx.triggered else ""
+            is_button_click = "undo-button" in trigger_id and n_clicks and n_clicks > 0
+            
+            # Wenn der Callback nicht durch Button-Click getriggert wurde, nur disabled-Status aktualisieren
+            if not is_button_click:
+                return no_update, not has_events, no_update
+            
+            # Nur wenn der Button wirklich geklickt wurde, führe Undo aus
+            if not game_state:
+                print("DEBUG undo_event: Kein game_state")
+                return no_update, not has_events, no_update
+            
+            game_id = game_state.get("game_id")
+            if not game_id:
+                print("DEBUG undo_event: Kein game_id")
+                return no_update, not has_events, no_update
+            
             try:
-                api_client.undo_latest_event(game_id)
-                print(f"DEBUG: Event rückgängig gemacht für Spiel {game_id}")
-                return n_clicks, False  # Trigger reload
+                print(f"DEBUG undo_event: Rufe undo_latest_event auf für Spiel {game_id}")
+                result = api_client.undo_latest_event(game_id)
+                print(f"DEBUG undo_event: Undo erfolgreich: {result}")
+                
+                # Lade Events neu
+                try:
+                    updated_events = api_client.get_game_events(game_id)
+                    print(f"DEBUG undo_event: Events neu geladen: {len(updated_events)} Events")
+                    # Aktualisiere beide: undo-trigger (um load_events zu triggern) und events-store direkt
+                    new_trigger_value = (current_undo_trigger or 0) + 1
+                    # Prüfe ob noch Events vorhanden sind nach Undo
+                    has_events_after = any(not event.get("is_deleted", False) for event in updated_events)
+                    return new_trigger_value, not has_events_after, updated_events
+                except Exception as e:
+                    print(f"Fehler beim Neuladen der Events: {e}")
+                    import traceback
+                    traceback.print_exc()
+                    return (current_undo_trigger or 0) + 1, False, no_update
             except Exception as e:
                 print(f"Fehler beim Rückgängigmachen: {e}")
-        
-        return current_undo_clicks or 0, not has_events
+                import traceback
+                traceback.print_exc()
+                return no_update, not has_events, no_update
+            
+        except Exception as e:
+            # Fehler abfangen und no_update zurückgeben
+            print(f"WARNUNG: Fehler in undo_event: {e}")
+            import traceback
+            traceback.print_exc()
+            return no_update, no_update, no_update

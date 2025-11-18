@@ -33,7 +33,8 @@ def game_report_layout():
                         id="pdf-download-link",
                         download="spielbericht.pdf",
                         style={"display": "none"}
-                    )
+                    ),
+                    dcc.Store(id="pdf-download-trigger", data=0)  # Trigger für Client-Side Callback
                 ]),
                 
                 # Spielbericht-Inhalt

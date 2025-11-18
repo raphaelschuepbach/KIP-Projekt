@@ -68,7 +68,8 @@ app.layout = html.Div([
     # Diese werden nur angezeigt, wenn wir auf der /liveticker Seite sind
     html.Div(id="live-game-status", style={"display": "none"}),
     html.Div(id="timer-score-container", style={"display": "none"}),
-    html.Div(id="liveticker-timeline", style={"display": "none"})
+    html.Div(id="liveticker-timeline", style={"display": "none"}),
+    html.Div(id="predictions-container", style={"display": "none"})
 ])
 
 # Validation Layout: registriert alle Seiten, damit Callback-Inputs auf allen Routen bekannt sind
@@ -83,6 +84,8 @@ app.validation_layout = html.Div([
     html.Div(id="live-game-status"),
     html.Div(id="timer-score-container"),
     html.Div(id="liveticker-timeline"),
+    html.Div(id="predictions-container"),
+    dcc.Store(id="pdf-download-trigger", data=0),
 ])
 
 # Callback für Navigation

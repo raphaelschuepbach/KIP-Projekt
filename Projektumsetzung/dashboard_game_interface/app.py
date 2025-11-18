@@ -45,8 +45,17 @@ app.layout = html.Div([
     dcc.Store(id="players-store", data=[]),
     dcc.Store(id="selected-players-store", data={}),
     dcc.Store(id="game-id-store", data=None),
+    dcc.Store(id="start-game-button-state-store", data={"disabled": True}),  # Store für Button-State
+    dcc.Store(id="opponent-name-store", data=None),  # Store für Opponent-Name
+    dcc.Store(id="game-date-store", data=None),  # Store für Game-Date
     # Timer-State-Store (muss global sein, damit Timer auch auf anderen Seiten läuft)
     dcc.Store(id="timer-state-store", data={"seconds": 0, "is_running": False}),
+    # Events-Store (muss global sein, damit Callbacks nicht fehlschlagen)
+    dcc.Store(id="events-store", data=[]),
+    # Event-Trigger-Stores (müssen global sein, damit Callbacks nicht fehlschlagen)
+    dcc.Store(id="event-created-trigger", data=0),
+    dcc.Store(id="undo-trigger", data=0),
+    dcc.Store(id="event-type-selected", data=None),
     # Timer-Interval (muss global sein, damit Timer auch auf anderen Seiten läuft)
     dcc.Interval(
         id="timer-interval",
@@ -60,6 +69,30 @@ app.layout = html.Div([
         interval=2000,  # 2 Sekunden für Event-Updates
         n_intervals=0
     ),
+    # Spiel-spezifische Komponenten (müssen global sein, damit Callbacks nicht fehlschlagen)
+    # Diese werden nur angezeigt, wenn wir auf der /play Seite sind
+    html.Div(id="offline-indicator", style={"display": "none"}),
+    dcc.Dropdown(id="game-selection-dropdown", style={"display": "none"}),
+    html.Div(id="score-display-container", style={"display": "none"}),
+    html.Div(id="timer-container", style={"display": "none"}),
+    html.Div(id="line-buttons-container", style={"display": "none"}),
+    html.Div(id="player-buttons-container", style={"display": "none"}),
+    html.Div(id="event-list-container", style={"display": "none"}),
+    dbc.Button(id="start-game-play-button", style={"display": "none"}),
+    dbc.Button(id="start-game-button", style={"display": "none"}),  # Für Setup-Seite
+    dbc.Button(id="finish-game-button", style={"display": "none"}),
+    dbc.Button(id="opponent-goal-button", style={"display": "none"}),
+    dbc.Button(id="undo-button", style={"display": "none"}),
+    # Input-Felder für Setup-Seite (müssen global sein, damit Callbacks nicht fehlschlagen)
+    dbc.Input(id="opponent-name-input", style={"display": "none"}),
+    dbc.Input(id="game-date-input", type="date", style={"display": "none"}),
+    # Delete-Game-Komponenten (müssen global sein, damit Callbacks nicht fehlschlagen)
+    dcc.Dropdown(id="delete-game-dropdown", style={"display": "none"}),
+    dbc.Button(id="delete-game-button", style={"display": "none"}),
+    dbc.Modal(id="event-dialog-modal", is_open=False, style={"display": "none"}),
+    html.Div(id="event-dialog-body", style={"display": "none"}),
+    dbc.Button(id="event-dialog-cancel", style={"display": "none"}),
+    dbc.Button(id="event-dialog-confirm", style={"display": "none"}),
 ])
 
 # Validation Layout: registriert alle Seiten, damit Callback-Inputs auf allen Routen bekannt sind
@@ -85,8 +118,17 @@ app.validation_layout = html.Div([
         dcc.Store(id="players-store", data=[]),
         dcc.Store(id="selected-players-store", data={}),
         dcc.Store(id="game-id-store", data=None),
+        dcc.Store(id="start-game-button-state-store", data={"disabled": True}),  # Store für Button-State
+        dcc.Store(id="opponent-name-store", data=None),  # Store für Opponent-Name
+        dcc.Store(id="game-date-store", data=None),  # Store für Game-Date
         # Timer-State-Store (muss global sein, damit Timer auch auf anderen Seiten läuft)
         dcc.Store(id="timer-state-store", data={"seconds": 0, "is_running": False}),
+        # Events-Store (muss global sein, damit Callbacks nicht fehlschlagen)
+        dcc.Store(id="events-store", data=[]),
+        # Event-Trigger-Stores (müssen global sein, damit Callbacks nicht fehlschlagen)
+        dcc.Store(id="event-created-trigger", data=0),
+        dcc.Store(id="undo-trigger", data=0),
+        dcc.Store(id="event-type-selected", data=None),
         # Timer-Interval (muss global sein, damit Timer auch auf anderen Seiten läuft)
         dcc.Interval(
             id="timer-interval",
@@ -105,7 +147,30 @@ app.validation_layout = html.Div([
     home_layout(),
     game_setup_layout(),
     game_play_layout(),
-    game_summary_layout()
+    game_summary_layout(),
+    # Stelle sicher, dass alle Output-Komponenten im validation_layout enthalten sind
+    html.Div(id="offline-indicator"),
+    dcc.Dropdown(id="game-selection-dropdown"),
+    html.Div(id="score-display-container"),
+    html.Div(id="timer-container"),
+    html.Div(id="line-buttons-container"),
+    html.Div(id="player-buttons-container"),
+    html.Div(id="event-list-container"),
+    dbc.Button(id="start-game-play-button"),
+    dbc.Button(id="start-game-button"),  # Für Setup-Seite
+    dbc.Button(id="finish-game-button"),
+    dbc.Button(id="opponent-goal-button"),
+    dbc.Button(id="undo-button"),
+    # Input-Felder für Setup-Seite
+    dbc.Input(id="opponent-name-input"),
+    dbc.Input(id="game-date-input", type="date"),
+    # Delete-Game-Komponenten
+    dcc.Dropdown(id="delete-game-dropdown"),
+    dbc.Button(id="delete-game-button"),
+    dbc.Modal(id="event-dialog-modal", is_open=False),
+    html.Div(id="event-dialog-body"),
+    dbc.Button(id="event-dialog-cancel"),
+    dbc.Button(id="event-dialog-confirm"),
 ])
 
 # Callback für Navigation

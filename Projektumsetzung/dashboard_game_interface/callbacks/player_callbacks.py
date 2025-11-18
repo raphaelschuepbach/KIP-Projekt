@@ -14,22 +14,23 @@ def register_player_callbacks(app):
     """Registriert Player-Button-Callbacks"""
     
     @app.callback(
-        Output("player-buttons-container", "children"),
+        Output("player-buttons-container", "children", allow_duplicate=True),
         [Input("url", "pathname"),
          Input("game-state-store", "data"),
          Input("events-store", "data"),
          Input("event-created-trigger", "data"),
-         Input("undo-trigger", "n_clicks"),
-         Input("update-interval", "n_intervals")]
+         Input("undo-trigger", "data"),
+         Input("update-interval", "n_intervals")],
+        prevent_initial_call='initial_duplicate'
     )
     def load_player_buttons(pathname, game_state, events, event_trigger, undo_trigger, n_intervals):
         """Lädt Spieler-Buttons für aktuelles Spiel mit Event-Zählung"""
-        from dash import callback_context
+        from dash import callback_context, no_update
         
         ctx = callback_context
         
         if pathname != "/play":
-            return html.Div()
+            return no_update
         
         game_id = game_state.get("game_id") if game_state else None
         if not game_id:
@@ -152,13 +153,18 @@ def register_player_callbacks(app):
          Output("event-type-selected", "data")],
         [Input({"type": "player-event-button", "index": ALL}, "n_clicks"),
          Input("event-dialog-confirm", "n_clicks"),
-         Input("event-dialog-cancel", "n_clicks")],
+         Input("event-dialog-cancel", "n_clicks"),
+         Input("url", "pathname")],
         [State({"type": "player-event-button", "index": ALL}, "id"),
          State("event-dialog-modal", "is_open"),
          State("game-state-store", "data")]
     )
-    def handle_event_dialog(button_clicks, confirm_clicks, cancel_clicks, button_ids, is_open, game_state):
+    def handle_event_dialog(button_clicks, confirm_clicks, cancel_clicks, pathname, button_ids, is_open, game_state):
         """Öffnet/schließt Event-Dialog"""
+        # Wenn wir nicht auf der /play Seite sind, gib no_update zurück
+        if pathname != "/play":
+            return no_update, no_update
+        
         ctx = callback_context
         if not ctx.triggered:
             return False, None
@@ -188,11 +194,16 @@ def register_player_callbacks(app):
     
     @app.callback(
         Output("event-dialog-body", "children"),
-        [Input("event-dialog-modal", "is_open")],
+        [Input("event-dialog-modal", "is_open"),
+         Input("url", "pathname")],
         [State("event-type-selected", "data")]
     )
-    def update_event_dialog_body(is_open, event_data):
+    def update_event_dialog_body(is_open, pathname, event_data):
         """Aktualisiert Event-Dialog-Inhalt"""
+        # Wenn wir nicht auf der /play Seite sind, gib no_update zurück
+        if pathname != "/play":
+            return no_update
+        
         if not is_open:
             return html.Div()
         
@@ -268,11 +279,16 @@ def register_player_callbacks(app):
         Output("event-type-selected", "data", allow_duplicate=True),
         [Input({"type": "event-type-button", "index": ALL}, "n_clicks")],
         [State({"type": "event-type-button", "index": ALL}, "id"),
-         State("event-type-selected", "data")],
+         State("event-type-selected", "data"),
+         State("url", "pathname")],
         prevent_initial_call=True
     )
-    def select_event_type(button_clicks, button_ids, current_data):
+    def select_event_type(button_clicks, button_ids, current_data, pathname):
         """Wählt Event-Typ aus"""
+        # Prüfe zuerst ob wir auf der Play-Seite sind
+        if pathname != "/play":
+            return no_update
+        
         ctx = callback_context
         if not ctx.triggered:
             return no_update
@@ -296,17 +312,24 @@ def register_player_callbacks(app):
         return no_update
     
     @app.callback(
-        Output("line-buttons-container", "children"),
+        Output("line-buttons-container", "children", allow_duplicate=True),
         [Input("url", "pathname"),
          Input("game-state-store", "data"),
          Input("timer-state-store", "data"),
          Input("events-store", "data"),
-         Input("update-interval", "n_intervals")]
+         Input("event-created-trigger", "data"),
+         Input("undo-trigger", "data"),
+         Input("update-interval", "n_intervals")],
+        prevent_initial_call='initial_duplicate'
     )
-    def load_line_buttons(pathname, game_state, timer_state, events, n_intervals):
+    def load_line_buttons(pathname, game_state, timer_state, events, event_trigger, undo_trigger, n_intervals):
         """Lädt Linien-Buttons für aktuelles Spiel mit Statistiken"""
+        from dash import callback_context, no_update
+        
+        ctx = callback_context
+        
         if pathname != "/play":
-            return html.Div()
+            return no_update
         
         game_id = game_state.get("game_id") if game_state else None
         timer_state = timer_state or {"is_running": False}
@@ -324,8 +347,23 @@ def register_player_callbacks(app):
                 game = api_client.get_game(game_id)
                 game_status = game.get("status", "pending")
                 is_finished = game_status == "finished"
+                
+                # Prüfe ob der Callback durch event-created-trigger oder undo-trigger getriggert wurde
+                # Wenn ja, lade Events direkt vom Server, um sicherzustellen, dass wir die neuesten Events haben
+                trigger_id = ctx.triggered[0]["prop_id"] if ctx.triggered else ""
+                if "event-created-trigger" in trigger_id or "undo-trigger" in trigger_id:
+                    print(f"DEBUG: load_line_buttons: Event-Trigger erkannt, lade Events direkt vom Server")
+                    try:
+                        events = api_client.get_game_events(game_id)
+                        print(f"DEBUG: load_line_buttons: Events direkt vom Server geladen: {len(events)} Events")
+                    except Exception as e:
+                        print(f"DEBUG: Fehler beim Laden der Events vom Server: {e}")
+                        events = events or []
+                else:
+                    # Verwende Events aus events-store
+                    events = events or []
             except:
-                pass
+                events = events or []
         
         # Berechne Linien-Statistiken
         events = events or []

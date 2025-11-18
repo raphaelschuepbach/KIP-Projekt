@@ -106,3 +106,15 @@ async def delete_all_games(db: Session) -> int:
     
     db.commit()
     return count
+
+
+async def save_narrative_summary(db: Session, game_id: int, narrative_summary: str) -> Optional[Game]:
+    """Speichert die narrative Zusammenfassung für ein Spiel"""
+    game = await get_game(db, game_id)
+    if not game:
+        return None
+    
+    game.narrative_summary = narrative_summary
+    db.commit()
+    db.refresh(game)
+    return game

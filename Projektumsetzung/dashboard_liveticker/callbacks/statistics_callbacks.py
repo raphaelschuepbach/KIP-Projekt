@@ -192,63 +192,91 @@ def register_statistics_callbacks(app):
                 except:
                     return f"Spieler {pid}"
             
-            # Tore-Diagramm
+            # Tore-Diagramm (absteigend sortiert)
             if player_goals:
-                player_names_list = [get_player_name(pid) for pid in player_goals.keys()]
+                sorted_goals = sorted(player_goals.items(), key=lambda x: x[1], reverse=True)
+                player_names_list = [get_player_name(pid) for pid, _ in sorted_goals]
+                goals_values = [val for _, val in sorted_goals]
                 fig_goals = go.Figure(data=[
-                    go.Bar(x=player_names_list, y=list(player_goals.values()), name="Tore")
+                    go.Bar(x=player_names_list, y=goals_values, name="Tore")
                 ])
                 fig_goals.update_layout(title="Tore pro Spieler", xaxis_title="Spieler", yaxis_title="Tore")
                 charts.append(dbc.Col([
                     dcc.Graph(figure=fig_goals)
                 ], width=6))
             
-            # Assists-Diagramm
+            # Assists-Diagramm (absteigend sortiert)
             if player_assists:
-                player_names_list = [get_player_name(pid) for pid in player_assists.keys()]
+                sorted_assists = sorted(player_assists.items(), key=lambda x: x[1], reverse=True)
+                player_names_list = [get_player_name(pid) for pid, _ in sorted_assists]
+                assists_values = [val for _, val in sorted_assists]
                 fig_assists = go.Figure(data=[
-                    go.Bar(x=player_names_list, y=list(player_assists.values()), name="Assists")
+                    go.Bar(x=player_names_list, y=assists_values, name="Assists")
                 ])
                 fig_assists.update_layout(title="Assists pro Spieler", xaxis_title="Spieler", yaxis_title="Assists")
                 charts.append(dbc.Col([
                     dcc.Graph(figure=fig_assists)
                 ], width=6))
 
-            # Plus/Minus-Diagramm
+            # Plus/Minus-Diagramm (absteigend sortiert)
             if player_plus_minus:
-                player_names_list = [get_player_name(pid) for pid in player_plus_minus.keys()]
+                sorted_pm = sorted(player_plus_minus.items(), key=lambda x: x[1], reverse=True)
+                player_names_list = [get_player_name(pid) for pid, _ in sorted_pm]
+                pm_values = [val for _, val in sorted_pm]
                 fig_pm = go.Figure(data=[
-                    go.Bar(x=player_names_list, y=list(player_plus_minus.values()), name="Plus/Minus")
+                    go.Bar(x=player_names_list, y=pm_values, name="Plus/Minus")
                 ])
                 fig_pm.update_layout(title="Plus/Minus pro Spieler", xaxis_title="Spieler", yaxis_title="Differenz")
                 charts.append(dbc.Col([
                     dcc.Graph(figure=fig_pm)
                 ], width=6))
 
-            # Strafen-Diagramm (falls vorhanden)
+            # Strafen-Diagramm (absteigend sortiert)
             if player_penalties:
-                player_names_list = [get_player_name(pid) for pid in player_penalties.keys()]
+                sorted_penalties = sorted(player_penalties.items(), key=lambda x: x[1], reverse=True)
+                player_names_list = [get_player_name(pid) for pid, _ in sorted_penalties]
+                penalties_values = [val for _, val in sorted_penalties]
                 fig_pen = go.Figure(data=[
-                    go.Bar(x=player_names_list, y=list(player_penalties.values()), name="Strafen")
+                    go.Bar(x=player_names_list, y=penalties_values, name="Strafen")
                 ])
                 fig_pen.update_layout(title="Strafen pro Spieler", xaxis_title="Spieler", yaxis_title="Strafen")
                 charts.append(dbc.Col([
                     dcc.Graph(figure=fig_pen)
                 ], width=6))
             
-            # Linien-Plus/Minus-Diagramm (falls vorhanden)
-            if line_plus_minus:
-                # Sortiere Keys als Integers (falls sie Strings sind, konvertiere sie)
-                sorted_keys = sorted([int(k) if isinstance(k, (str, int)) else k for k in line_plus_minus.keys() if k is not None])
-                line_labels = [f"Linie {line_num}" for line_num in sorted_keys]
-                line_values = [line_plus_minus.get(line_num, 0) for line_num in sorted_keys]
-                fig_line = go.Figure(data=[
-                    go.Bar(x=line_labels, y=line_values, name="Plus/Minus")
-                ])
-                fig_line.update_layout(title="Plus/Minus pro Linie", xaxis_title="Linie", yaxis_title="Differenz")
-                charts.append(dbc.Col([
-                    dcc.Graph(figure=fig_line)
-                ], width=6))
+            # Linien-Plus/Minus-Diagramm (immer anzeigen für Linien 1, 2, 3)
+            # Zeige immer alle drei Linien, auch wenn Werte 0 sind
+            line_plus_minus = line_plus_minus or {}  # Stelle sicher, dass es ein Dictionary ist
+            line_labels = ["Linie 1", "Linie 2", "Linie 3"]
+            line_values = []
+            
+            # Hole Werte für jede Linie, konvertiere Keys falls nötig
+            for line_num in [1, 2, 3]:
+                # Versuche verschiedene Key-Formate
+                value = line_plus_minus.get(line_num, 0)
+                if value == 0:
+                    # Versuche als String oder int
+                    value = line_plus_minus.get(str(line_num), 0)
+                    if value == 0:
+                        value = line_plus_minus.get(int(line_num), 0)
+                # Wert wird NICHT mehr durch 3 geteilt (korrigiert)
+                value = value if value is not None else 0
+                line_values.append(value)
+            
+            # Sortiere absteigend nach Wert
+            line_data = list(zip(line_labels, line_values))
+            line_data_sorted = sorted(line_data, key=lambda x: x[1], reverse=True)
+            line_labels_sorted = [label for label, _ in line_data_sorted]
+            line_values_sorted = [val for _, val in line_data_sorted]
+            
+            # Erstelle Plot immer (auch wenn alle Werte 0 sind)
+            fig_line = go.Figure(data=[
+                go.Bar(x=line_labels_sorted, y=line_values_sorted, name="Plus/Minus")
+            ])
+            fig_line.update_layout(title="Plus/Minus pro Linie", xaxis_title="Linie", yaxis_title="Differenz")
+            charts.append(dbc.Col([
+                dcc.Graph(figure=fig_line)
+            ], width=6))
             
             # Bully-Quote pro Spieler
             if player_bully_won or player_bully_lost:
@@ -267,9 +295,11 @@ def register_statistics_callbacks(app):
                         bully_quotes[pid] = quote
                 
                 if bully_quotes:
-                    player_names_list = [get_player_name(pid) for pid in bully_quotes.keys()]
+                    sorted_bully = sorted(bully_quotes.items(), key=lambda x: x[1], reverse=True)
+                    player_names_list = [get_player_name(pid) for pid, _ in sorted_bully]
+                    bully_values = [val for _, val in sorted_bully]
                     fig_bully = go.Figure(data=[
-                        go.Bar(x=player_names_list, y=list(bully_quotes.values()), name="Bully-Quote (%)")
+                        go.Bar(x=player_names_list, y=bully_values, name="Bully-Quote (%)")
                     ])
                     fig_bully.update_layout(title="Bully-Quote pro Spieler", xaxis_title="Spieler", yaxis_title="Quote (%)")
                     charts.append(dbc.Col([
@@ -295,11 +325,13 @@ def register_statistics_callbacks(app):
                         pp_quotes[pid] = (pp_plus / pp_total * 100)
                 
                 if pp_quotes:
-                    player_names_list = [get_player_name(pid) for pid in pp_quotes.keys()]
+                    sorted_pp = sorted(pp_quotes.items(), key=lambda x: x[1], reverse=True)
+                    player_names_list = [get_player_name(pid) for pid, _ in sorted_pp]
+                    pp_values = [val for _, val in sorted_pp]
                     fig_pp = go.Figure(data=[
-                        go.Bar(x=player_names_list, y=list(pp_quotes.values()), name="Powerplay Quote (%)")
+                        go.Bar(x=player_names_list, y=pp_values, name="Erfolgreiches Powerplay (%)")
                     ])
-                    fig_pp.update_layout(title="Powerplay Quote pro Spieler", xaxis_title="Spieler", yaxis_title="Quote (%)")
+                    fig_pp.update_layout(title="Erfolgreiches Powerplay", xaxis_title="Spieler", yaxis_title="Quote (%)")
                     charts.append(dbc.Col([
                         dcc.Graph(figure=fig_pp)
                     ], width=6))
@@ -314,11 +346,13 @@ def register_statistics_callbacks(app):
                         bp_quotes[pid] = (bp_plus / bp_total * 100)
                 
                 if bp_quotes:
-                    player_names_list = [get_player_name(pid) for pid in bp_quotes.keys()]
+                    sorted_bp = sorted(bp_quotes.items(), key=lambda x: x[1], reverse=True)
+                    player_names_list = [get_player_name(pid) for pid, _ in sorted_bp]
+                    bp_values = [val for _, val in sorted_bp]
                     fig_bp = go.Figure(data=[
-                        go.Bar(x=player_names_list, y=list(bp_quotes.values()), name="Boxplay Quote (%)")
+                        go.Bar(x=player_names_list, y=bp_values, name="Erfolgreich überstandenes Boxplay (%)")
                     ])
-                    fig_bp.update_layout(title="Boxplay Quote pro Spieler", xaxis_title="Spieler", yaxis_title="Quote (%)")
+                    fig_bp.update_layout(title="Erfolgreich überstandenes Boxplay", xaxis_title="Spieler", yaxis_title="Quote (%)")
                     charts.append(dbc.Col([
                         dcc.Graph(figure=fig_bp)
                     ], width=6))

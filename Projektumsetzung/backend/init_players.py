@@ -33,6 +33,7 @@ def init_players():
             {"name": "M.Nyffeler", "role": PlayerRole.FIELD_PLAYER},
             {"name": "R.Moser", "role": PlayerRole.FIELD_PLAYER},
             {"name": "T.Loosli", "role": PlayerRole.FIELD_PLAYER},
+            {"name": "M.Nyffenegger", "role": PlayerRole.FIELD_PLAYER},
             {"name": "B.Jordi", "role": PlayerRole.GOALKEEPER},
             {"name": "C.Loosli", "role": PlayerRole.GOALKEEPER},
         ]

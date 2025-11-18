@@ -21,6 +21,7 @@ class Game(Base):
     status = Column(Enum(GameStatus), default=GameStatus.SETUP, nullable=False)
     created_at = Column(DateTime, default=datetime.utcnow)
     finished_at = Column(DateTime, nullable=True)
+    narrative_summary = Column(String(5000), nullable=True)  # Gespeicherte Spielzusammenfassung
     
     # Relationships
     game_players = relationship("GamePlayer", back_populates="game", cascade="all, delete-orphan")

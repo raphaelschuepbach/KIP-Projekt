@@ -125,13 +125,13 @@ def register_game_callbacks(app):
         return no_update
     
     @app.callback(
-        Output("selected-players-store", "data"),
+        Output("selected-players-store", "data", allow_duplicate=True),
         [Input({"type": "player-line-dropdown", "index": ALL}, "value")],
         [State({"type": "player-line-dropdown", "index": ALL}, "id"),
          State("selected-players-store", "data"),
          State("url", "pathname"),
          State("players-store", "data")],
-        prevent_initial_call=False
+        prevent_initial_call='initial_duplicate'
     )
     def update_selected_players(dropdown_values, dropdown_ids, current_selected, pathname, players):
         """Aktualisiert selected-players-store basierend auf Dropdown-Änderungen"""
@@ -142,7 +142,7 @@ def register_game_callbacks(app):
         if _p == "":
             _p = "/"
         if _p not in ("/", "/setup"):
-            return current_selected or {}
+            return no_update
         
         selected_players = current_selected.copy() if current_selected else {}
         NOT_SELECTED = -999
@@ -274,80 +274,171 @@ def register_game_callbacks(app):
         print(f"DEBUG: update_player_cards: {len(player_cards)} Spieler-Karten erstellt")
         return player_cards
     
-    @app.callback(
-        [Output("start-game-button", "disabled"),
-         Output("game-id-store", "data")],
-        [Input("url", "pathname"),
-         Input("selected-players-store", "data")],
-        [State("opponent-name-input", "value"),
-         State("game-date-input", "value"),
-         State("start-game-button", "n_clicks")],
-        prevent_initial_call=False
+    # Callback für Start-Button - NUR auf /setup Seite
+    # LÖSUNG: Clientside callbacks für Input-Stores (laufen im Browser, keine Python-Validierung)
+    app.clientside_callback(
+        """
+        function(opponent_name, pathname) {
+            if (!pathname || pathname.replace(/\\/+$/, '') !== '/setup') {
+                return window.dash_clientside.no_update;
+            }
+            return opponent_name;
+        }
+        """,
+        Output("opponent-name-store", "data", allow_duplicate=True),
+        [Input("opponent-name-input", "value")],
+        [State("url", "pathname")],
+        prevent_initial_call='initial_duplicate'
     )
-    def update_start_button(pathname, selected_players, opponent_name, game_date, n_clicks):
-        """Aktualisiert Start-Button State"""
-        # Prüfe zuerst die Seite, bevor auf Inputs zugegriffen wird
+    
+    app.clientside_callback(
+        """
+        function(game_date, pathname) {
+            if (!pathname || pathname.replace(/\\/+$/, '') !== '/setup') {
+                return window.dash_clientside.no_update;
+            }
+            return game_date;
+        }
+        """,
+        Output("game-date-store", "data", allow_duplicate=True),
+        [Input("game-date-input", "value")],
+        [State("url", "pathname")],
+        prevent_initial_call='initial_duplicate'
+    )
+    
+    @app.callback(
+        Output("start-game-button-state-store", "data", allow_duplicate=True),
+        [Input("url", "pathname"),
+         Input("selected-players-store", "data"),
+         Input("opponent-name-store", "data"),
+         Input("game-date-store", "data")],
+        prevent_initial_call='initial_duplicate'
+    )
+    def update_start_button_state_store(pathname, selected_players, opponent_name, game_date):
+        """Aktualisiert Start-Button State Store - NUR auf /setup Seite"""
+        from dash import no_update
+        
+        # Prüfe zuerst die Seite - WICHTIG: Diese Prüfung muss ZUERST kommen
         _p = (pathname or "/").rstrip("/")
         if _p == "":
             _p = "/"
         
-        # Wenn wir nicht auf der Setup-Seite sind, gib Standardwerte zurück
-        if _p not in ("/", "/setup"):
+        # Wenn wir nicht auf der Setup-Seite sind, gib IMMER no_update zurück
+        if _p != "/setup":
+            return no_update
+        
+        # Nur wenn wir auf der Setup-Seite sind
+        try:
+            has_opponent = opponent_name and opponent_name.strip() if opponent_name else False
+            has_date = game_date and game_date.strip() if game_date else False
+            
+            NOT_SELECTED = -999
+            has_players = False
+            if selected_players:
+                valid_players = [pid for pid, line in selected_players.items() 
+                                if line is not None and line != NOT_SELECTED]
+                has_players = len(valid_players) > 0
+            
+            disabled = not (has_opponent and has_date and has_players)
+            print(f"DEBUG update_start_button_state_store: has_opponent={has_opponent}, has_date={has_date}, has_players={has_players}, disabled={disabled}")
+            return {"disabled": disabled}
+        except Exception as e:
+            print(f"WARNUNG: Fehler in update_start_button_state_store: {e}")
+            import traceback
+            traceback.print_exc()
+            return no_update
+    
+    # Zweiter Callback: Mappt Store auf Button (nur wenn auf /setup Seite)
+    @app.callback(
+        [Output("start-game-button", "disabled", allow_duplicate=True),
+         Output("game-id-store", "data", allow_duplicate=True)],
+        [Input("start-game-button-state-store", "data"),
+         Input("url", "pathname")],
+        prevent_initial_call='initial_duplicate'
+    )
+    def map_button_state_to_button(button_state, pathname):
+        """Mappt Button-State Store auf Button - NUR auf /setup Seite"""
+        from dash import no_update
+        
+        # Prüfe zuerst die Seite
+        _p = (pathname or "/").rstrip("/")
+        if _p == "":
+            _p = "/"
+        
+        # Wenn wir nicht auf der Setup-Seite sind, gib IMMER no_update zurück
+        if _p != "/setup":
             return no_update, no_update
         
-        # Nur wenn wir auf der Setup-Seite sind, können wir die Inputs verwenden
-        # Wenn die Inputs None sind (Element existiert nicht), behandeln wir sie als nicht vorhanden
-        has_opponent = opponent_name and opponent_name.strip() if opponent_name else False
-        has_date = game_date and game_date.strip() if game_date else False
-        has_players = selected_players and len(selected_players) > 0
+        # Nur wenn wir auf der Setup-Seite sind und State vorhanden ist
+        if button_state and isinstance(button_state, dict):
+            disabled = button_state.get("disabled", True)
+            return disabled, no_update
         
-        disabled = not (has_opponent and has_date and has_players)
-        return disabled, None
+        return no_update, no_update
     
     @app.callback(
         [Output("url", "pathname", allow_duplicate=True),
          Output("game-id-store", "data", allow_duplicate=True)],
-        [Input("start-game-button", "n_clicks")],
-        [State("opponent-name-input", "value"),
-         State("game-date-input", "value"),
-         State("selected-players-store", "data"),
-         State("url", "pathname")],
+        [Input("start-game-button", "n_clicks"),
+         Input("url", "pathname")],  # pathname als Input hinzufügen, damit Callback bei Seitenwechsel neu ausgeführt wird
+        [State("opponent-name-store", "data"),  # Verwende Stores statt Inputs
+         State("game-date-store", "data"),
+         State("selected-players-store", "data")],
         prevent_initial_call=True
     )
-    def create_game(n_clicks, opponent_name, game_date, selected_players, pathname):
+    def create_game(n_clicks, pathname, opponent_name, game_date, selected_players):
         """Erstellt Spiel und navigiert zu Game-Play"""
+        from dash import no_update
         ctx = callback_context
         
+        print(f"DEBUG create_game: n_clicks={n_clicks}, opponent_name={opponent_name}, game_date={game_date}, selected_players={selected_players}, pathname={pathname}")
+        
+        # Prüfe zuerst die Seite, bevor auf Inputs zugegriffen wird
         _p = (pathname or "/").rstrip("/")
         if _p == "":
             _p = "/"
-        if _p not in ("/", "/setup"):
+        # WICHTIG: Nur /setup, nicht / (Startseite)
+        if _p != "/setup":
+            print(f"DEBUG create_game: Nicht auf Setup-Seite, pathname={_p}")
             return no_update, no_update
         
         if not ctx.triggered:
+            print("DEBUG create_game: Kein Trigger erkannt")
             return no_update, no_update
         
         trigger_id = ctx.triggered[0]["prop_id"]
+        print(f"DEBUG create_game: Trigger ID: {trigger_id}")
         if "start-game-button" not in trigger_id or not n_clicks:
+            print(f"DEBUG create_game: Falscher Trigger oder keine Clicks")
             return no_update, no_update
         
         if not opponent_name or not opponent_name.strip():
+            print("DEBUG create_game: Kein Gegnername")
             return no_update, no_update
         
         if not game_date or not game_date.strip():
+            print("DEBUG create_game: Kein Datum")
             return no_update, no_update
         
         if not selected_players or len(selected_players) == 0:
+            print(f"DEBUG create_game: Keine Spieler ausgewählt, selected_players={selected_players}")
             return no_update, no_update
         
         try:
             # Konvertiere selected_players in GamePlayerAssignment-Format
             players = []
             for player_id, line_number in selected_players.items():
-                players.append({
-                    "player_id": int(player_id),
-                    "line_number": line_number
-                })
+                # Filtere NOT_SELECTED Werte heraus
+                NOT_SELECTED = -999
+                if line_number is not None and line_number != NOT_SELECTED:
+                    players.append({
+                        "player_id": int(player_id),
+                        "line_number": line_number
+                    })
+            
+            if len(players) == 0:
+                print("DEBUG create_game: Keine gültigen Spieler nach Filterung")
+                return no_update, no_update
             
             # Konvertiere Datum von YYYY-MM-DD zu ISO-Format
             if game_date:
@@ -366,6 +457,7 @@ def register_game_callbacks(app):
             print(f"DEBUG: Erstelle Spiel mit Daten: {game_data}")
             game = api_client.create_game(game_data)
             game_id = game.get("id")
+            print(f"DEBUG: Spiel erfolgreich erstellt mit ID: {game_id}")
             
             # Navigiere zu Game-Play und setze game_id
             return f"/play?game_id={game_id}", game_id

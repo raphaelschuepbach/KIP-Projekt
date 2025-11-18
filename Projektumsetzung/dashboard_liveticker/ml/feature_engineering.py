@@ -6,12 +6,12 @@ import pandas as pd
 from datetime import datetime
 
 
-def extract_features(game_data: Dict, events: List[Dict]) -> Dict[str, Any]:
+def extract_features(game_data: Dict, events: List[Dict], player_ids_set: set = None) -> Dict[str, Any]:
     """Extrahiert Features für Vorhersage"""
     features = {}
     
     # Basis-Features
-    features['current_score_diff'] = calculate_score_diff(events)
+    features['current_score_diff'] = calculate_score_diff(events, player_ids_set)
     features['time_elapsed'] = game_data.get('current_time', 0) / 3000.0  # Normalisiert auf 0-1
     features['time_remaining'] = max(0, 1.0 - features['time_elapsed'])
     
@@ -42,12 +42,30 @@ def extract_features(game_data: Dict, events: List[Dict]) -> Dict[str, Any]:
     return features
 
 
-def calculate_score_diff(events: List[Dict]) -> int:
-    """Berechnet aktuellen Spielstand-Unterschied"""
-    goals = count_events(events, 'goal')
-    # Annahme: Nur unsere Tore werden erfasst
-    # In Produktion: Auch Gegner-Tore erfassen
-    return goals
+def calculate_score_diff(events: List[Dict], player_ids_set: set = None) -> int:
+    """Berechnet aktuellen Spielstand-Unterschied (eigene Tore - Gegner Tore)"""
+    own_goals = 0
+    opponent_goals = 0
+    
+    for event in events:
+        if event.get('is_deleted', False):
+            continue
+        if event.get('event_type') == 'goal':
+            player_id = event.get('player_id')
+            # Debug: Zeige Tor-Zuordnung
+            if player_ids_set is None:
+                print(f"⚠️ WARNUNG: player_ids_set ist None bei calculate_score_diff!")
+            elif player_id is None:
+                # player_id=None bedeutet Gegner-Tor
+                opponent_goals += 1
+            elif player_id in player_ids_set:
+                # player_id in player_ids_set bedeutet eigenes Tor
+                own_goals += 1
+            else:
+                # player_id nicht in player_ids_set bedeutet Gegner-Tor
+                opponent_goals += 1
+    
+    return own_goals - opponent_goals
 
 
 def count_events(events: List[Dict], event_type: str) -> int:

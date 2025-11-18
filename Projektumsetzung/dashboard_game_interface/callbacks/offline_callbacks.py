@@ -23,18 +23,23 @@ def register_offline_callbacks(app):
     def update_offline_indicator(n_intervals):
         """Aktualisiert Offline-Indikator"""
         try:
-            api_client.health_check()
-            is_online = True
-        except:
-            is_online = False
-        
-        # Starte Sync-Manager wenn online
-        if is_online and not sync_manager.is_running:
-            sync_manager.start()
-        elif not is_online and sync_manager.is_running:
-            sync_manager.stop()
-        
-        return create_offline_indicator(is_online)
+            try:
+                api_client.health_check()
+                is_online = True
+            except:
+                is_online = False
+            
+            # Starte Sync-Manager wenn online
+            if is_online and not sync_manager.is_running:
+                sync_manager.start()
+            elif not is_online and sync_manager.is_running:
+                sync_manager.stop()
+            
+            return create_offline_indicator(is_online)
+        except Exception as e:
+            # Fehler abfangen und no_update zurückgeben
+            print(f"WARNUNG: Fehler in update_offline_indicator: {e}")
+            return no_update
     
     
     @app.callback(

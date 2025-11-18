@@ -50,7 +50,7 @@ def create_line_buttons(is_finished: bool = False, line_stats: dict = None):
                     dbc.CardBody([
                         html.H5(f"Linie {line_num}", className="mb-2 text-center"),
                         html.Div([
-                            html.Strong(f"Aktueller Wert: {current_value:+d}", className="d-block text-center mb-3", 
+                            html.Strong(f"Wert: {current_value:+d}", className="d-block text-center mb-3", 
                                       style={"fontSize": "1.2rem", "color": "#007bff"})
                         ]),
                         dbc.ButtonGroup([

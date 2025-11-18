@@ -100,6 +100,10 @@ class ApiClient:
         """Lädt Statistiken für ein Spiel"""
         return self._request("GET", f"/api/events/games/{game_id}/statistics")
     
+    def save_narrative_summary(self, game_id: int, narrative_summary: str) -> Dict:
+        """Speichert die narrative Zusammenfassung für ein Spiel"""
+        return self._request("PUT", f"/api/games/{game_id}/narrative-summary", json={"narrative_summary": narrative_summary})
+    
     def health_check(self) -> Dict:
         """Health-Check"""
         return self._request("GET", "/health")

@@ -120,20 +120,18 @@ async def get_event_statistics(db: Session, game_id: int) -> Dict[str, Any]:
             if has_goal:
                 stats["player_assists"][player_id] = stats["player_assists"].get(player_id, 0) + 1
         
-        # Plus/Minus
+        # Plus/Minus (nur für Spieler, NICHT für Linien)
         if event_type == EventType.PLUS:
             if player_id:
                 stats["player_plus_minus"][player_id] = stats["player_plus_minus"].get(player_id, 0) + 1
-            if line_num:
-                stats["line_plus_minus"][line_num] = stats["line_plus_minus"].get(line_num, 0) + 1
+            # WICHTIG: line_num wird hier NICHT mehr verwendet, da Linien-Statistik nur von line_plus/line_minus Events kommt
         
         if event_type == EventType.MINUS:
             if player_id:
                 stats["player_plus_minus"][player_id] = stats["player_plus_minus"].get(player_id, 0) - 1
-            if line_num:
-                stats["line_plus_minus"][line_num] = stats["line_plus_minus"].get(line_num, 0) - 1
+            # WICHTIG: line_num wird hier NICHT mehr verwendet, da Linien-Statistik nur von line_plus/line_minus Events kommt
         
-        # Linien-Plus/Minus (von Linien-Buttons)
+        # Linien-Plus/Minus (NUR von Linien-Buttons, nicht von Spieler-Plus/Minus-Events)
         if event_type == EventType.LINE_PLUS and line_num:
             stats["line_plus_minus"][line_num] = stats["line_plus_minus"].get(line_num, 0) + 1
         
