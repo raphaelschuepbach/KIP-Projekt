@@ -7,8 +7,22 @@ Vollständiges Unihockey-Statistik-System mit zwei Dashboards, FastAPI-Backend u
 Dieses Projekt ist ein umfassendes Statistik- und Analyse-System für Unihockey-Spiele. Es besteht aus drei Hauptkomponenten:
 
 1. **Backend (FastAPI)** - REST-API und WebSocket für Datenverwaltung
+   - REST API für CRUD-Operationen (Spieler, Spiele, Events)
+   - WebSocket-Server für Echtzeit-Updates
+   - SQLite-Datenbank mit SQLAlchemy ORM
+   - Automatische Statistiken-Berechnung
+
 2. **Dashboard 1: Spiel-Interface** - Datenerfassung während des Spiels
+   - Multi-Page-Dashboard mit Dash
+   - Event-Erstellung (Tore, Assists, Strafen, etc.)
+   - Timer mit Phasen-Management
+   - Offline-Modus mit lokaler DB und Synchronisation
+
 3. **Dashboard 2: Liveticker** - Live-Anzeige, Statistiken, KI-Vorhersagen und Spielberichte
+   - Live-Event-Timeline
+   - Detaillierte Statistiken mit Charts
+   - 4 ML-Modelle für Vorhersagen
+   - PDF-Spielberichte mit optionaler ChatGPT-Integration
 
 ### Hauptfunktionen
 
@@ -117,7 +131,10 @@ KIP-Projekt/
 │   │   ├── ml/                    # Machine-Learning-Module
 │   │   │   ├── prediction_model.py    # Haupt-ML-Modell
 │   │   │   ├── feature_engineering.py # Feature-Extraktion
+│   │   │   ├── reset_all.py            # ML-Modelle zurücksetzen
+│   │   │   ├── reset_and_retrain.py    # ML-Modelle neu trainieren
 │   │   │   └── MODELL_ANALYSE.md      # Modell-Dokumentation
+│   │   ├── scripts/               # Zusätzliche Scripts
 │   │   └── start_dashboard.ps1   # Dashboard-Start-Skript
 │   │
 │   ├── venv/                      # Virtuelle Python-Umgebung
@@ -174,15 +191,29 @@ Im **Spiel-Interface-Dashboard**:
 
 ## 🤖 Machine Learning
 
-Das System verwendet drei ML-Modelle:
+Das System verwendet **4 ML-Modelle**:
 
-1. **Hauptmodell (Siegwahrscheinlichkeit)**: Vorhersage der Siegwahrscheinlichkeit basierend auf aktuellen Spiel-Daten
-2. **Event-Modell**: Vorhersage des nächsten Events (Tor, Strafe) und welcher Spieler
-3. **Linien-Performance-Modell**: Vorhersage der Plus/Minus-Performance pro Linie am Spielanfang
+1. **Hauptmodell (Siegwahrscheinlichkeit)**: `SGDClassifier` mit Online Learning
+   - Vorhersage der Siegwahrscheinlichkeit basierend auf aktuellen Spiel-Daten
+   - 15 Features (Score-Diff, Zeit, Tore, Assists, Momentum, etc.)
+   - Lernt kontinuierlich aus neuen Spielen
+
+2. **Event-Modell**: `RandomForestClassifier` für Event-Typ-Vorhersage
+   - Vorhersage des nächsten Events (Tor, Strafe)
+   - 6 Features (Score-Diff, Zeit, Momentum, etc.)
+
+3. **Event-Spieler-Modell**: `RandomForestClassifier` für Spieler-Vorhersage
+   - Vorhersage, welcher Spieler das nächste Event verursacht
+   - Verwendet gleiche Features wie Event-Modell
+
+4. **Linien-Performance-Modell**: `RandomForestRegressor` für Plus/Minus-Vorhersage
+   - Vorhersage der Plus/Minus-Performance pro Linie am Spielanfang
+   - 9 Features (inkl. Spieler- und historische Linien-Performance)
+   - Wird nur in den ersten 5 Minuten verwendet
 
 **Wichtig**: Vorhersagen werden erst ab dem **3. beendeten Spiel** angezeigt.
 
-Siehe `Projektumsetzung/TECHNISCHE_DOKUMENTATION.md` für detaillierte Informationen.
+Siehe `Projektumsetzung/dashboard_liveticker/ml/MODELL_ANALYSE.md` für detaillierte Informationen.
 
 ## 📊 API-Dokumentation
 
@@ -229,7 +260,7 @@ WS_URL=ws://localhost:8000
 ```env
 BACKEND_URL=http://localhost:8000
 WS_URL=ws://localhost:8000
-ML_MODEL_PATH=./ml/ml/model.pkl
+ML_MODEL_PATH=./ml/model.pkl
 ```
 
 ## 🔧 Wartung und Verwaltung
@@ -263,10 +294,26 @@ python add_player.py "Torhüter Name" GOALKEEPER
 
 ## 📚 Dokumentation
 
+### Hauptdokumentation
 - **[Technische Dokumentation](Projektumsetzung/TECHNISCHE_DOKUMENTATION.md)**: Detaillierte Beschreibung aller Komponenten
+
+### Backend
 - **[Backend README](Projektumsetzung/backend/README.md)**: Backend-spezifische Dokumentation
+- **[Backend Analyse](Projektumsetzung/backend/BACKEND_ANALYSE.md)**: Detaillierte Analyse des FastAPI-Backends
+
+### Spiel-Interface Dashboard
 - **[Spiel-Interface README](Projektumsetzung/dashboard_game_interface/README.md)**: Dashboard-Dokumentation
+- **[Dashboard Analyse](Projektumsetzung/dashboard_game_interface/DASHBOARD_ANALYSE.md)**: Detaillierte Analyse des Dashboards
+- **[API Client Analyse](Projektumsetzung/dashboard_game_interface/API_CLIENT_ANALYSE.md)**: REST API Kommunikation
+- **[WebSocket Client Analyse](Projektumsetzung/dashboard_game_interface/WEBSOCKET_CLIENT_ANALYSE.md)**: Echtzeit-Updates
+- **[Local DB Analyse](Projektumsetzung/dashboard_game_interface/LOCAL_DB_ANALYSE.md)**: Offline-Modus Datenbank
+- **[Sync Manager Analyse](Projektumsetzung/dashboard_game_interface/SYNC_MANAGER_ANALYSE.md)**: Offline-Synchronisation
+
+### Liveticker Dashboard
 - **[Liveticker README](Projektumsetzung/dashboard_liveticker/README.md)**: Liveticker-Dokumentation
+- **[Dashboard Analyse](Projektumsetzung/dashboard_liveticker/DASHBOARD_ANALYSE.md)**: Detaillierte Analyse des Dashboards
+- **[ChatGPT Generator Analyse](Projektumsetzung/dashboard_liveticker/CHATGPT_GENERATOR_ANALYSE.md)**: Narrative Zusammenfassungen
+- **[PDF Generator Analyse](Projektumsetzung/dashboard_liveticker/PDF_GENERATOR_ANALYSE.md)**: PDF-Spielberichte
 - **[ML-Modell Analyse](Projektumsetzung/dashboard_liveticker/ml/MODELL_ANALYSE.md)**: Detaillierte Modell-Dokumentation
 
 ## 🐛 Fehlerbehebung

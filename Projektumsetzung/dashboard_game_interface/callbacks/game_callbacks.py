@@ -349,23 +349,29 @@ def register_game_callbacks(app):
             return no_update
     
     # Zweiter Callback: Mappt Store auf Button (nur wenn auf /setup Seite)
+    # WICHTIG: pathname muss ZUERST kommen, damit der Check so früh wie möglich kommt
     @app.callback(
         [Output("start-game-button", "disabled", allow_duplicate=True),
          Output("game-id-store", "data", allow_duplicate=True)],
-        [Input("start-game-button-state-store", "data"),
-         Input("url", "pathname")],
+        [Input("url", "pathname"),  # pathname ZUERST, damit Check so früh wie möglich kommt
+         Input("start-game-button-state-store", "data")],
         prevent_initial_call='initial_duplicate'
     )
-    def map_button_state_to_button(button_state, pathname):
+    def map_button_state_to_button(pathname, button_state):
         """Mappt Button-State Store auf Button - NUR auf /setup Seite"""
         from dash import no_update
         
-        # Prüfe zuerst die Seite
-        _p = (pathname or "/").rstrip("/")
+        # Prüfe zuerst die Seite - WICHTIG: Diese Prüfung muss ZUERST kommen
+        # und muss vor jedem Zugriff auf andere Inputs kommen
+        if not pathname:
+            return no_update, no_update
+        
+        _p = pathname.rstrip("/")
         if _p == "":
             _p = "/"
         
         # Wenn wir nicht auf der Setup-Seite sind, gib IMMER no_update zurück
+        # Das verhindert, dass Dash versucht, auf die Komponente zuzugreifen
         if _p != "/setup":
             return no_update, no_update
         
@@ -379,28 +385,32 @@ def register_game_callbacks(app):
     @app.callback(
         [Output("url", "pathname", allow_duplicate=True),
          Output("game-id-store", "data", allow_duplicate=True)],
-        [Input("start-game-button", "n_clicks"),
-         Input("url", "pathname")],  # pathname als Input hinzufügen, damit Callback bei Seitenwechsel neu ausgeführt wird
+        [Input("url", "pathname"),  # pathname ZUERST, damit Check so früh wie möglich kommt
+         Input("start-game-button", "n_clicks")],
         [State("opponent-name-store", "data"),  # Verwende Stores statt Inputs
          State("game-date-store", "data"),
          State("selected-players-store", "data")],
         prevent_initial_call=True
     )
-    def create_game(n_clicks, pathname, opponent_name, game_date, selected_players):
+    def create_game(pathname, n_clicks, opponent_name, game_date, selected_players):
         """Erstellt Spiel und navigiert zu Game-Play"""
         from dash import no_update
         ctx = callback_context
         
-        print(f"DEBUG create_game: n_clicks={n_clicks}, opponent_name={opponent_name}, game_date={game_date}, selected_players={selected_players}, pathname={pathname}")
+        # Prüfe zuerst die Seite - WICHTIG: Diese Prüfung muss ZUERST kommen
+        # und muss vor jedem Zugriff auf andere Inputs kommen
+        if not pathname:
+            return no_update, no_update
         
-        # Prüfe zuerst die Seite, bevor auf Inputs zugegriffen wird
-        _p = (pathname or "/").rstrip("/")
+        _p = pathname.rstrip("/")
         if _p == "":
             _p = "/"
         # WICHTIG: Nur /setup, nicht / (Startseite)
+        # Das verhindert, dass Dash versucht, auf die Komponente zuzugreifen
         if _p != "/setup":
-            print(f"DEBUG create_game: Nicht auf Setup-Seite, pathname={_p}")
             return no_update, no_update
+        
+        print(f"DEBUG create_game: n_clicks={n_clicks}, opponent_name={opponent_name}, game_date={game_date}, selected_players={selected_players}, pathname={pathname}")
         
         if not ctx.triggered:
             print("DEBUG create_game: Kein Trigger erkannt")

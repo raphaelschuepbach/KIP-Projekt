@@ -48,6 +48,13 @@ app.layout = html.Div([
     dcc.Store(id="start-game-button-state-store", data={"disabled": True}),  # Store für Button-State
     dcc.Store(id="opponent-name-store", data=None),  # Store für Opponent-Name
     dcc.Store(id="game-date-store", data=None),  # Store für Game-Date
+    # Stores für Button-Clicks (um Callback-Validierung zu umgehen)
+    dcc.Store(id="start-game-play-button-clicks-store", data=0),
+    dcc.Store(id="undo-button-clicks-store", data=0),
+    dcc.Store(id="finish-game-button-clicks-store", data=0),
+    dcc.Store(id="undo-button-disabled-store", data=True),  # Store für undo-button disabled Status
+    dcc.Store(id="start-game-play-button-disabled-store", data=True),  # Store für start-game-play-button disabled Status
+    dcc.Store(id="finish-game-button-disabled-store", data=True),  # Store für finish-game-button disabled Status
     # Timer-State-Store (muss global sein, damit Timer auch auf anderen Seiten läuft)
     dcc.Store(id="timer-state-store", data={"seconds": 0, "is_running": False}),
     # Events-Store (muss global sein, damit Callbacks nicht fehlschlagen)
@@ -129,6 +136,15 @@ app.validation_layout = html.Div([
         dcc.Store(id="event-created-trigger", data=0),
         dcc.Store(id="undo-trigger", data=0),
         dcc.Store(id="event-type-selected", data=None),
+        # Stores für Button-Clicks (um Callback-Validierung zu umgehen)
+        dcc.Store(id="start-game-play-button-clicks-store", data=0),
+        dcc.Store(id="undo-button-clicks-store", data=0),
+        dcc.Store(id="finish-game-button-clicks-store", data=0),
+        dcc.Store(id="undo-button-disabled-store", data=True),  # Store für undo-button disabled Status
+        dcc.Store(id="start-game-play-button-disabled-store", data=True),  # Store für start-game-play-button disabled Status
+        dcc.Store(id="finish-game-button-disabled-store", data=True),  # Store für finish-game-button disabled Status
+        dcc.Store(id="finish-game-button-clicks-store", data=0),
+        dcc.Store(id="undo-button-disabled-store", data=True),  # Store für undo-button disabled Status
         # Timer-Interval (muss global sein, damit Timer auch auf anderen Seiten läuft)
         dcc.Interval(
             id="timer-interval",

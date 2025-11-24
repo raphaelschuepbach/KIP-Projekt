@@ -108,6 +108,70 @@ def _generate_narrative_report(game: Dict, events: List[Dict], statistics: Dict,
 def register_navigation_callbacks(app):
     """Registriert Navigation-Callbacks"""
     
+    # Clientside-Callback: Schreibt start-game-play-button Clicks in Store (umgeht Python-Validierung)
+    app.clientside_callback(
+        """
+        function(n_clicks, pathname) {
+            if (!pathname || pathname !== '/play') {
+                return window.dash_clientside.no_update;
+            }
+            return n_clicks || 0;
+        }
+        """,
+        Output("start-game-play-button-clicks-store", "data", allow_duplicate=True),
+        [Input("start-game-play-button", "n_clicks")],
+        [State("url", "pathname")],
+        prevent_initial_call='initial_duplicate'
+    )
+    
+    # Clientside-Callback: Schreibt finish-game-button Clicks in Store (umgeht Python-Validierung)
+    app.clientside_callback(
+        """
+        function(n_clicks, pathname) {
+            if (!pathname || pathname !== '/play') {
+                return window.dash_clientside.no_update;
+            }
+            return n_clicks || 0;
+        }
+        """,
+        Output("finish-game-button-clicks-store", "data", allow_duplicate=True),
+        [Input("finish-game-button", "n_clicks")],
+        [State("url", "pathname")],
+        prevent_initial_call='initial_duplicate'
+    )
+    
+    # Clientside-Callback: Mappt start-game-play-button-disabled-store auf Button (umgeht Python-Validierung)
+    app.clientside_callback(
+        """
+        function(disabled, pathname) {
+            if (!pathname || pathname !== '/play') {
+                return window.dash_clientside.no_update;
+            }
+            return disabled;
+        }
+        """,
+        Output("start-game-play-button", "disabled", allow_duplicate=True),
+        [Input("start-game-play-button-disabled-store", "data")],
+        [State("url", "pathname")],
+        prevent_initial_call='initial_duplicate'
+    )
+    
+    # Clientside-Callback: Mappt finish-game-button-disabled-store auf Button (umgeht Python-Validierung)
+    app.clientside_callback(
+        """
+        function(disabled, pathname) {
+            if (!pathname || pathname !== '/play') {
+                return window.dash_clientside.no_update;
+            }
+            return disabled;
+        }
+        """,
+        Output("finish-game-button", "disabled", allow_duplicate=True),
+        [Input("finish-game-button-disabled-store", "data")],
+        [State("url", "pathname")],
+        prevent_initial_call='initial_duplicate'
+    )
+    
     # Callback zum Anzeigen/Verstecken der Spiel-Komponenten
     @app.callback(
         [Output("offline-indicator", "style", allow_duplicate=True),
@@ -316,16 +380,17 @@ def register_navigation_callbacks(app):
     
     @app.callback(
         Output("event-created-trigger", "data", allow_duplicate=True),
-        [Input("opponent-goal-button", "n_clicks")],
+        [Input("url", "pathname"),  # pathname ZUERST, damit Check so früh wie möglich kommt
+         Input("opponent-goal-button", "n_clicks")],
         [State("game-state-store", "data"),
-         State("timer-state-store", "data"),
-         State("url", "pathname")],
+         State("timer-state-store", "data")],
         prevent_initial_call=True
     )
-    def handle_opponent_goal(n_clicks, game_state, timer_state, pathname):
+    def handle_opponent_goal(pathname, n_clicks, game_state, timer_state):
         """Erstellt ein Gegner-Tor Event"""
         # Wenn wir nicht auf der /play Seite sind, gib no_update zurück
-        if pathname != "/play":
+        # WICHTIG: Diese Prüfung muss ZUERST kommen, bevor auf andere Inputs zugegriffen wird
+        if not pathname or pathname != "/play":
             return no_update
         
         ctx = callback_context
@@ -362,26 +427,26 @@ def register_navigation_callbacks(app):
             return 0
     
     @app.callback(
-        [Output("start-game-play-button", "disabled", allow_duplicate=True),
-         Output("finish-game-button", "disabled", allow_duplicate=True),
+        [Output("start-game-play-button-disabled-store", "data", allow_duplicate=True),
+         Output("finish-game-button-disabled-store", "data", allow_duplicate=True),
          Output("timer-state-store", "data", allow_duplicate=True),
          Output("url", "pathname", allow_duplicate=True)],
-        [Input("game-state-store", "data"),
-         Input("start-game-play-button", "n_clicks"),
-         Input("finish-game-button", "n_clicks"),
-         Input("update-interval", "n_intervals"),
-         Input("url", "pathname")],  # pathname als Input hinzufügen, damit Callback bei Seitenwechsel neu ausgeführt wird
+        [Input("url", "pathname"),  # pathname ZUERST, damit Check so früh wie möglich kommt
+         Input("game-state-store", "data"),
+         Input("start-game-play-button-clicks-store", "data"),  # Verwende Store statt direktem Button-Input
+         Input("finish-game-button-clicks-store", "data"),  # Verwende Store statt direktem Button-Input
+         Input("update-interval", "n_intervals")],
         [State("timer-state-store", "data")],
         prevent_initial_call=True
     )
-    def handle_game_buttons(game_state, start_clicks, finish_clicks, n_intervals, pathname, timer_state):
+    def handle_game_buttons(pathname, game_state, start_clicks, finish_clicks_store, n_intervals, timer_state):
         """Verwaltet 'Spiel starten' und 'Spiel beenden' Buttons und startet Timer"""
         from dash import no_update
         
         # Prüfe zuerst ob wir auf der /play Seite sind - wenn nicht, gib no_update zurück
         # Das verhindert, dass Dash versucht, auf start-game-play-button zuzugreifen
         # WICHTIG: Diese Prüfung muss ZUERST kommen, bevor auf andere Inputs zugegriffen wird
-        if pathname != "/play":
+        if not pathname or pathname != "/play":
             return no_update, no_update, no_update, no_update
         
         ctx = callback_context
@@ -417,7 +482,7 @@ def register_navigation_callbacks(app):
         finish_button_disabled = not game_id or not timer_state.get("is_running", False)
         
         # Wenn "Spiel starten" Button geklickt wurde, starte Timer
-        if ctx.triggered and "start-game-play-button" in ctx.triggered[0]["prop_id"] and start_clicks:
+        if ctx.triggered and "start-game-play-button-clicks-store" in ctx.triggered[0]["prop_id"] and start_clicks:
             if game_id and not has_running_game:
                 try:
                     from services.api_client import api_client
@@ -462,7 +527,8 @@ def register_navigation_callbacks(app):
                     traceback.print_exc()
         
         # Wenn "Spiel beenden" Button geklickt wurde, beende Spiel
-        if ctx.triggered and "finish-game-button" in ctx.triggered[0]["prop_id"] and finish_clicks:
+        finish_clicks = finish_clicks_store or 0
+        if ctx.triggered and "finish-game-button-clicks-store" in ctx.triggered[0]["prop_id"] and finish_clicks > 0:
             if game_id:
                 try:
                     from services.api_client import api_client

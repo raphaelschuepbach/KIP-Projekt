@@ -11,6 +11,22 @@ from utils.event_types import EventType, get_event_display_name, LINE_COLORS
 def register_event_callbacks(app):
     """Registriert Event-Callbacks"""
     
+    # Clientside-Callback: Schreibt undo-button Clicks in Store (umgeht Python-Validierung)
+    app.clientside_callback(
+        """
+        function(n_clicks, pathname) {
+            if (!pathname || pathname !== '/play') {
+                return window.dash_clientside.no_update;
+            }
+            return n_clicks || 0;
+        }
+        """,
+        Output("undo-button-clicks-store", "data", allow_duplicate=True),
+        [Input("undo-button", "n_clicks")],
+        [State("url", "pathname")],
+        prevent_initial_call='initial_duplicate'
+    )
+    
     @app.callback(
         Output("events-store", "data"),
         [Input("url", "pathname"),
@@ -263,24 +279,40 @@ def register_event_callbacks(app):
         return 0
     
     
+    # Clientside-Callback: Mappt undo-button-disabled-store auf Button (umgeht Python-Validierung)
+    app.clientside_callback(
+        """
+        function(disabled, pathname) {
+            if (!pathname || pathname !== '/play') {
+                return window.dash_clientside.no_update;
+            }
+            return disabled;
+        }
+        """,
+        Output("undo-button", "disabled", allow_duplicate=True),
+        [Input("undo-button-disabled-store", "data")],
+        [State("url", "pathname")],
+        prevent_initial_call='initial_duplicate'
+    )
+    
     @app.callback(
         [Output("undo-trigger", "data", allow_duplicate=True),
-         Output("undo-button", "disabled", allow_duplicate=True),
+         Output("undo-button-disabled-store", "data", allow_duplicate=True),
          Output("events-store", "data", allow_duplicate=True)],
-        [Input("undo-button", "n_clicks"),
-         Input("url", "pathname"),
+        [Input("url", "pathname"),  # pathname ZUERST, damit Check so früh wie möglich kommt
+         Input("undo-button-clicks-store", "data"),  # Verwende Store statt direktem Button-Input
          Input("events-store", "data")],  # Events als Input hinzufügen, um disabled-Status zu aktualisieren
         [State("game-state-store", "data"),
          State("undo-trigger", "data")],
         prevent_initial_call=True
     )
-    def undo_event(n_clicks, pathname, current_events, game_state, current_undo_trigger):
+    def undo_event(pathname, n_clicks, current_events, game_state, current_undo_trigger):
         """Macht letztes Event rückgängig"""
         from dash import no_update
         
         # Prüfe zuerst ob wir auf der Play-Seite sind - wenn nicht, keine Updates
-        # WICHTIG: Diese Prüfung muss ZUERST kommen
-        if pathname != "/play":
+        # WICHTIG: Diese Prüfung muss ZUERST kommen, bevor auf andere Inputs zugegriffen wird
+        if not pathname or pathname != "/play":
             return no_update, no_update, no_update
         
         try:
@@ -296,7 +328,7 @@ def register_event_callbacks(app):
                 return no_update, not has_events, no_update
             
             trigger_id = ctx.triggered[0]["prop_id"] if ctx.triggered else ""
-            is_button_click = "undo-button" in trigger_id and n_clicks and n_clicks > 0
+            is_button_click = "undo-button-clicks-store" in trigger_id and n_clicks and n_clicks > 0
             
             # Wenn der Callback nicht durch Button-Click getriggert wurde, nur disabled-Status aktualisieren
             if not is_button_click:

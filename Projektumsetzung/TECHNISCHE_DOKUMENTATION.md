@@ -230,29 +230,44 @@ Das System verwendet drei ML-Modelle für verschiedene Vorhersagen.
 
 ### 3. Linien-Performance-Modell
 
-**Zweck**: Vorhersage der Plus/Minus-Performance pro Linie am Spielanfang
+**Zweck**: Vorhersage der Plus/Minus-Performance pro Linie am Spielanfang basierend auf Spieler-Performance und historischer Linien-Performance
 
 **Modell-Typ**: `RandomForestRegressor`
 - **Anzahl Bäume**: 50
 - **Random State**: 42
 
-**Features** (5 Features):
-1. `current_score_diff` - Aktueller Tordifferenz
-2. `time_elapsed` - Verstrichene Spielzeit
-3. `time_remaining` - Verbleibende Spielzeit
-4. `momentum` - Momentum
+**Features** (9 Features):
+1. `current_score_diff` - Aktueller Tordifferenz (am Anfang des Spiels = 0)
+2. `time_elapsed` - Verstrichene Spielzeit (am Anfang = 0.0)
+3. `time_remaining` - Verbleibende Spielzeit (am Anfang = 1.0)
+4. `momentum` - Momentum (am Anfang = 0)
 5. `line_number` - Linien-Nummer (1, 2, 3)
+6. `avg_player_plus_minus` - **Durchschnittliches Plus/Minus der Spieler in dieser Linie** (aus vorherigen Spielen)
+7. `avg_line_plus_minus` - **Historische Linien-Performance** (wie hat diese Linie in vorherigen Spielen abgeschnitten)
+8. `player_games_played` - Normalisierte Anzahl Spiele der Spieler (max 10)
+9. `line_games_played` - Normalisierte Anzahl Spiele dieser Linie (max 10)
 
 **Training**:
 - Wird trainiert nach dem **2. beendeten Spiel**
-- Verwendet Events aus den **ersten 10 Minuten** (600 Sekunden)
+- Verwendet **ALLE Events aus dem ganzen Spiel** (nicht nur die ersten 10 Minuten)
+- Berechnet das **finale Plus/Minus pro Linie** aus `LINE_PLUS` und `LINE_MINUS` Events
+- Features werden am **Anfang des Spiels** extrahiert (current_time = 0)
+- **Berücksichtigt Spieler-Performance**: Berechnet durchschnittliches Plus/Minus der Spieler in dieser Linie aus vorherigen Spielen
+- **Berücksichtigt historische Linien-Performance**: Berechnet wie diese spezifische Linie in vorherigen Spielen abgeschnitten hat
 - Benötigt mindestens **10 Beispiele**
-- Label: Plus/Minus-Wert pro Linie nach 10 Minuten
+- Label: Finales Plus/Minus-Wert pro Linie (aus dem ganzen Spiel)
 
 **Vorhersage**:
-- Wird nur in den **ersten 10 Minuten** verwendet
-- Danach wird das aktuelle Plus/Minus angezeigt
-- Gibt vorhergesagtes Plus/Minus für jede Linie zurück
+- Wird am **Anfang des Spiels** gemacht (wenn current_time ≤ 5 Minuten)
+- Verwendet Features, die am Anfang verfügbar sind (Score-Diff = 0, Zeit = 0, etc.)
+- **Berücksichtigt die aktuellen Spieler in der Linie**: Berechnet deren durchschnittliche Performance aus vorherigen Spielen
+- **Berücksichtigt historische Performance dieser Linie**: Wie hat diese Linie-Kombination in vorherigen Spielen abgeschnitten
+- Gibt vorhergesagtes finales Plus/Minus für jede Linie zurück
+- Nach 5 Minuten wird das aktuelle Plus/Minus angezeigt (keine Vorhersage mehr)
+
+**Hilfsfunktionen**:
+- `_get_player_performance_history()`: Berechnet durchschnittliches Plus/Minus der Spieler aus vorherigen Spielen
+- `_get_line_performance_history()`: Berechnet historische Linien-Performance basierend auf `LINE_PLUS`/`LINE_MINUS` Events
 
 ### Feature Engineering
 

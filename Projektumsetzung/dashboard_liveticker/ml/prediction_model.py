@@ -1058,48 +1058,66 @@ class PredictionModel:
                         print(f"⚠️ WARNUNG: Spiel {game.get('id')} hat keine Spieler für Linien-Training! Überspringe...")
                         continue
                     
-                    # Erstelle Mapping: Spieler -> Linie
+                    # Erstelle Mapping: Spieler -> Linie und Linie -> Spieler
                     player_to_line = {}
+                    line_to_players = {1: [], 2: [], 3: []}
                     for p in game_players:
                         pid = p.get("player_id") or p.get("id")
                         line_num = p.get("line_number")
                         if pid and line_num and line_num in [1, 2, 3]:
                             player_to_line[pid] = line_num
+                            line_to_players[line_num].append(pid)
                     
-                    # Berechne Plus/Minus pro Linie am Anfang (erste 10 Minuten = 600 Sekunden)
-                    early_events = [e for e in active_events if e.get("game_time", 0) <= 600]
-                    
+                    # Berechne finales Plus/Minus pro Linie aus ALLEN Events des ganzen Spiels
+                    # Verwende LINE_PLUS und LINE_MINUS Events (von Linien-Buttons)
                     line_plus_minus = {1: 0, 2: 0, 3: 0}
-                    for event in early_events:
-                        player_id = event.get("player_id")
-                        line_num = player_to_line.get(player_id)
+                    for event in active_events:
                         event_type = event.get("event_type")
+                        line_num = event.get("line_number")  # Direkt aus Event (von Linien-Buttons)
                         
                         if line_num and line_num in [1, 2, 3]:
-                            if event_type == "plus":
+                            if event_type == "line_plus":
                                 line_plus_minus[line_num] += 1
-                            elif event_type == "minus":
+                            elif event_type == "line_minus":
                                 line_plus_minus[line_num] -= 1
                     
-                    # Extrahiere Features am Anfang (nach 10 Minuten)
-                    if len(early_events) > 0:
-                        current_time = 600  # 10 Minuten
-                        game_data_snapshot = {"current_time": current_time, "status": "running"}
-                        features = extract_features(game_data_snapshot, early_events, player_ids_set)
+                    # Extrahiere Features am Anfang des Spiels (current_time = 0)
+                    # Diese Features werden verwendet, um am Anfang die Vorhersage zu machen
+                    current_time = 0  # Am Anfang des Spiels
+                    game_data_snapshot = {"current_time": current_time, "status": "running"}
+                    # Verwende alle Events für Feature-Extraktion (für Momentum, etc.)
+                    features = extract_features(game_data_snapshot, active_events, player_ids_set)
+                    
+                    # Feature-Vektor für jede Linie (am Anfang des Spiels)
+                    for line_num in [1, 2, 3]:
+                        # Hole Spieler-IDs für diese Linie
+                        line_player_ids = line_to_players.get(line_num, [])
                         
-                        # Feature-Vektor für jede Linie
-                        for line_num in [1, 2, 3]:
-                            line_features = [
-                                features.get('current_score_diff', 0),
-                                current_time / 3600.0,  # time_elapsed
-                                1.0 - (current_time / 3600.0),  # time_remaining
-                                features.get('momentum', 0),
-                                line_num  # Linien-Nummer
-                            ]
-                            
-                            X.append(line_features)
-                            # Label: Plus/Minus für diese Linie am Anfang
-                            y.append(line_plus_minus[line_num])
+                        # Berechne Spieler-Performance (Plus/Minus) aus vorherigen Spielen
+                        player_perf = self._get_player_performance_history(line_player_ids, api_client, exclude_game_id=game["id"])
+                        avg_player_plus_minus = player_perf.get("avg_plus_minus", 0.0)
+                        player_games_played = player_perf.get("games_played", 0)
+                        
+                        # Berechne historische Linien-Performance (wie hat diese Linie in vorherigen Spielen abgeschnitten)
+                        line_perf = self._get_line_performance_history(line_player_ids, line_num, api_client, exclude_game_id=game["id"])
+                        avg_line_plus_minus = line_perf.get("avg_plus_minus", 0.0)
+                        line_games_played = line_perf.get("games_played", 0)
+                        
+                        line_features = [
+                            features.get('current_score_diff', 0),
+                            current_time / 3600.0,  # time_elapsed (0.0 am Anfang)
+                            1.0 - (current_time / 3600.0),  # time_remaining (1.0 am Anfang)
+                            features.get('momentum', 0),
+                            line_num,  # Linien-Nummer
+                            avg_player_plus_minus,  # Durchschnittliches Plus/Minus der Spieler in dieser Linie
+                            avg_line_plus_minus,  # Historische Linien-Performance
+                            player_games_played / 10.0,  # Normalisierte Anzahl Spiele der Spieler (max 10)
+                            line_games_played / 10.0  # Normalisierte Anzahl Spiele dieser Linie (max 10)
+                        ]
+                        
+                        X.append(line_features)
+                        # Label: Finales Plus/Minus für diese Linie (aus dem ganzen Spiel)
+                        y.append(line_plus_minus[line_num])
                 except Exception as e:
                     print(f"Fehler beim Training für Spiel {game.get('id')}: {e}")
                     import traceback
@@ -1195,34 +1213,74 @@ class PredictionModel:
             # Extrahiere Features aus game_data
             features = extract_features(game_data, events, player_ids_set)
             
+            # Erstelle Mapping: Linie -> Spieler
+            line_to_players = {1: [], 2: [], 3: []}
+            for p in game_players:
+                pid = p.get("id") or p.get("player_id")
+                line_num = p.get("line_number")
+                if pid and line_num and line_num in [1, 2, 3]:
+                    line_to_players[line_num].append(pid)
+            
             predictions = {}
             for line_num in [1, 2, 3]:
                 stats = line_stats[line_num]
                 
-                # Erstelle Feature-Vektor für diese Linie (für Plus/Minus Vorhersage am Anfang)
-                line_features = np.array([[
-                    features.get('current_score_diff', 0),
-                    time_elapsed,
-                    time_remaining,
-                    features.get('momentum', 0),
-                    line_num  # Linien-Nummer als Feature
-                ]])
+                # Hole Spieler-IDs für diese Linie
+                line_player_ids = line_to_players.get(line_num, [])
+                
+                # Berechne Spieler-Performance (Plus/Minus) aus vorherigen Spielen
+                player_perf = self._get_player_performance_history(line_player_ids, api_client, exclude_game_id=game_id)
+                avg_player_plus_minus = player_perf.get("avg_plus_minus", 0.0)
+                player_games_played = player_perf.get("games_played", 0)
+                
+                # Berechne historische Linien-Performance (wie hat diese Linie in vorherigen Spielen abgeschnitten)
+                line_perf = self._get_line_performance_history(line_player_ids, line_num, api_client, exclude_game_id=game_id)
+                avg_line_plus_minus = line_perf.get("avg_plus_minus", 0.0)
+                line_games_played = line_perf.get("games_played", 0)
                 
                 # Berechne aktuelles Plus/Minus ZUERST (wird später verwendet)
-                current_plus_minus = stats["plus"] - stats["minus"]
+                # Verwende LINE_PLUS und LINE_MINUS Events (von Linien-Buttons)
+                current_plus_minus = 0
+                for event in active_events:
+                    event_type = event.get("event_type")
+                    event_line_num = event.get("line_number")
+                    if event_line_num == line_num and event_line_num in [1, 2, 3]:
+                        if event_type == "line_plus":
+                            current_plus_minus += 1
+                        elif event_type == "line_minus":
+                            current_plus_minus -= 1
                 
-                # Wenn ML-Modell trainiert ist, verwende es für Plus/Minus am Anfang
+                # Wenn ML-Modell trainiert ist, verwende es für Plus/Minus-Vorhersage am Anfang
                 predicted_plus_minus = 0
                 if self.line_performance_model:
-                    if current_time <= 600:  # Nur am Anfang (erste 10 Minuten)
+                    # Mache Vorhersage am Anfang des Spiels (wenn noch keine oder sehr wenige Events)
+                    # Verwende ML-Vorhersage wenn current_time sehr klein ist (z.B. < 5 Minuten)
+                    if current_time <= 300:  # Erste 5 Minuten
                         try:
+                            # Erstelle Feature-Vektor mit Spieler- und Linien-Performance
+                            line_features = np.array([[
+                                features.get('current_score_diff', 0),
+                                time_elapsed,
+                                time_remaining,
+                                features.get('momentum', 0),
+                                line_num,  # Linien-Nummer
+                                avg_player_plus_minus,  # Durchschnittliches Plus/Minus der Spieler
+                                avg_line_plus_minus,  # Historische Linien-Performance
+                                player_games_played / 10.0,  # Normalisierte Anzahl Spiele der Spieler
+                                line_games_played / 10.0  # Normalisierte Anzahl Spiele dieser Linie
+                            ]])
+                            
                             predicted_plus_minus = self.line_performance_model.predict(line_features)[0]
-                            print(f"DEBUG: Linie {line_num} Plus/Minus Vorhersage (ML): {predicted_plus_minus:.1f} (aktuell: {current_plus_minus})")
+                            print(f"DEBUG: Linie {line_num} Plus/Minus Vorhersage (ML am Anfang): {predicted_plus_minus:.1f} (aktuell: {current_plus_minus})")
+                            print(f"   Spieler-Performance: {avg_player_plus_minus:.1f} ({player_games_played} Spiele)")
+                            print(f"   Linien-Performance: {avg_line_plus_minus:.1f} ({line_games_played} Spiele)")
                         except Exception as e:
                             print(f"Fehler bei ML-Linien-Vorhersage: {e}")
+                            import traceback
+                            traceback.print_exc()
                     else:
-                        # Nach 10 Minuten: verwende aktuelles Plus/Minus
-                        predicted_plus_minus = 0  # Wird nicht verwendet, da current_time > 600
+                        # Nach 5 Minuten: verwende aktuelles Plus/Minus
+                        predicted_plus_minus = 0  # Wird nicht verwendet
                 else:
                     print(f"DEBUG: Linie {line_num} - Kein ML-Modell trainiert (braucht mindestens 2 beendete Spiele mit genug Events)")
                 
@@ -1237,10 +1295,12 @@ class PredictionModel:
                 predicted_goals_for = max(0, int(round(goals_for_rate * time_remaining)))
                 predicted_goals_against = max(0, int(round(goals_against_rate * time_remaining)))
                 
-                # Finales Plus/Minus: aktuell + Vorhersage (nur am Anfang)
-                if current_time <= 600 and self.line_performance_model:
-                    final_plus_minus = int(round(current_plus_minus + predicted_plus_minus))
+                # Finales Plus/Minus: aktuell + Vorhersage (am Anfang des Spiels)
+                if current_time <= 300 and self.line_performance_model:
+                    # Am Anfang: verwende ML-Vorhersage
+                    final_plus_minus = int(round(predicted_plus_minus))
                 else:
+                    # Später: verwende aktuelles Plus/Minus
                     final_plus_minus = current_plus_minus
                 
                 predictions[line_num] = {
@@ -1255,6 +1315,141 @@ class PredictionModel:
             import traceback
             traceback.print_exc()
             return {}
+    
+    def _get_player_performance_history(self, player_ids: List[int], api_client, exclude_game_id: int = None) -> Dict[str, float]:
+        """
+        Berechnet durchschnittliche Spieler-Performance (Plus/Minus) aus vorherigen Spielen
+        
+        Args:
+            player_ids: Liste der Spieler-IDs in dieser Linie
+            api_client: API-Client für Datenzugriff
+            exclude_game_id: Spiel-ID, die ausgeschlossen werden soll (aktuelles Spiel)
+        
+        Returns:
+            Dict mit 'avg_plus_minus' (durchschnittliches Plus/Minus) und 'games_played' (Anzahl Spiele)
+        """
+        try:
+            all_games = api_client.get_games()
+            finished_games = [g for g in all_games if g.get("status") == "finished" and g.get("id") != exclude_game_id]
+            
+            if not finished_games:
+                return {"avg_plus_minus": 0.0, "games_played": 0}
+            
+            total_plus_minus = 0.0
+            games_with_player = 0
+            
+            for game in finished_games:
+                try:
+                    game_events = api_client.get_game_events(game["id"])
+                    active_events = [e for e in game_events if not e.get("is_deleted", False)]
+                    
+                    # Prüfe ob einer der Spieler in diesem Spiel war
+                    game_detail = api_client.get_game(game["id"])
+                    game_players = game_detail.get("players", []) or game.get("players", []) or game.get("game_players", [])
+                    game_player_ids = {p.get("player_id") or p.get("id") for p in game_players if p.get("player_id") or p.get("id")}
+                    
+                    # Prüfe ob mindestens einer der Spieler in diesem Spiel war
+                    if not any(pid in game_player_ids for pid in player_ids):
+                        continue
+                    
+                    games_with_player += 1
+                    
+                    # Berechne Plus/Minus für diese Spieler in diesem Spiel
+                    player_plus_minus = 0
+                    for event in active_events:
+                        event_player_id = event.get("player_id")
+                        if event_player_id in player_ids:
+                            event_type = event.get("event_type")
+                            if event_type == "plus":
+                                player_plus_minus += 1
+                            elif event_type == "minus":
+                                player_plus_minus -= 1
+                    
+                    total_plus_minus += player_plus_minus
+                except Exception as e:
+                    continue
+            
+            if games_with_player == 0:
+                return {"avg_plus_minus": 0.0, "games_played": 0}
+            
+            return {
+                "avg_plus_minus": total_plus_minus / games_with_player,
+                "games_played": games_with_player
+            }
+        except Exception as e:
+            print(f"Fehler bei Berechnung der Spieler-Performance: {e}")
+            return {"avg_plus_minus": 0.0, "games_played": 0}
+    
+    def _get_line_performance_history(self, player_ids: List[int], line_num: int, api_client, exclude_game_id: int = None) -> Dict[str, float]:
+        """
+        Berechnet historische Linien-Performance (Plus/Minus) aus vorherigen Spielen
+        Basierend auf LINE_PLUS und LINE_MINUS Events für diese Linie
+        
+        Args:
+            player_ids: Liste der Spieler-IDs in dieser Linie (für Identifikation)
+            line_num: Linien-Nummer (1, 2, 3)
+            api_client: API-Client für Datenzugriff
+            exclude_game_id: Spiel-ID, die ausgeschlossen werden soll (aktuelles Spiel)
+        
+        Returns:
+            Dict mit 'avg_plus_minus' (durchschnittliches Plus/Minus) und 'games_played' (Anzahl Spiele)
+        """
+        try:
+            all_games = api_client.get_games()
+            finished_games = [g for g in all_games if g.get("status") == "finished" and g.get("id") != exclude_game_id]
+            
+            if not finished_games:
+                return {"avg_plus_minus": 0.0, "games_played": 0}
+            
+            total_plus_minus = 0.0
+            games_with_line = 0
+            
+            for game in finished_games:
+                try:
+                    game_events = api_client.get_game_events(game["id"])
+                    active_events = [e for e in game_events if not e.get("is_deleted", False)]
+                    
+                    # Prüfe ob diese Linie in diesem Spiel existiert
+                    game_detail = api_client.get_game(game["id"])
+                    game_players = game_detail.get("players", []) or game.get("players", []) or game.get("game_players", [])
+                    
+                    # Prüfe ob mindestens einer der Spieler in dieser Linie in diesem Spiel war
+                    game_player_ids = {p.get("player_id") or p.get("id") for p in game_players if p.get("player_id") or p.get("id")}
+                    if not any(pid in game_player_ids for pid in player_ids):
+                        continue
+                    
+                    # Prüfe ob diese Linien-Nummer in diesem Spiel existiert
+                    line_exists = any(p.get("line_number") == line_num for p in game_players)
+                    if not line_exists:
+                        continue
+                    
+                    games_with_line += 1
+                    
+                    # Berechne Plus/Minus für diese Linie aus LINE_PLUS/LINE_MINUS Events
+                    line_plus_minus = 0
+                    for event in active_events:
+                        event_type = event.get("event_type")
+                        event_line_num = event.get("line_number")
+                        if event_line_num == line_num:
+                            if event_type == "line_plus":
+                                line_plus_minus += 1
+                            elif event_type == "line_minus":
+                                line_plus_minus -= 1
+                    
+                    total_plus_minus += line_plus_minus
+                except Exception as e:
+                    continue
+            
+            if games_with_line == 0:
+                return {"avg_plus_minus": 0.0, "games_played": 0}
+            
+            return {
+                "avg_plus_minus": total_plus_minus / games_with_line,
+                "games_played": games_with_line
+            }
+        except Exception as e:
+            print(f"Fehler bei Berechnung der Linien-Performance: {e}")
+            return {"avg_plus_minus": 0.0, "games_played": 0}
     
     def _get_historical_line_rates(self, line_num: int, api_client) -> tuple:
         """Berechnet historische Tore-Rate pro Linie aus vergangenen Spielen"""
